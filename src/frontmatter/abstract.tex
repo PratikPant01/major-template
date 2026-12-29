@@ -1,0 +1,12 @@
+\chapter*{ABSTRACT}
+\phantomsection
+\addcontentsline{toc}{chapter}{ABSTRACT}
+
+\bigskip
+
+In disaggregated large language model (LLM) serving, cancelling a request or losing a network link during a key--value (KV) cache transfer can leave an in-flight write to a decode worker's memory. Reusing that block prematurely risks data corruption, while quarantining uncertain blocks indefinitely can exhaust usable serving capacity even when memory safety holds and all admitted requests have terminated.
+
+We propose to identify the minimum recovery guarantees needed to restore request-size-dependent serving capacity safely after repeated transfer interruptions. Extending the public VeriServe Temporal Logic of Actions (TLA+) specification (\texttt{PdCore.tla}) with three explicit recovery environments (\textsc{E1}--\textsc{E3}), we will verify safety, termination, and capacity recovery using the TLA+ model checker (TLC). A focused deterministic Go simulator, validated against documented failure scenarios and the extended specification, will replay matched fault schedules to measure admission capacity, recovery latency, recomputation, and goodput.
+
+\vspace{1em}
+\noindent\textbf{Keywords:} \textit{Disaggregated LLM inference, KV cache, formal verification, TLA+, deterministic simulation, service recovery.}

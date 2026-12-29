@@ -1,0 +1,68 @@
+\chapter{Proposed System and Methodology}
+\label{chap:method}
+
+\section{System Overview}
+We use the deterministic Go simulator as the experimental instrument, TLA+ verification as the formal methodology, and service recoverability as the research problem. A single virtual-clock event loop processes pre-generated arrival and fault schedules so policy retries cannot shift later fault timings. Evaluation combines three levels: (i)~bounded TLC model checking, (ii)~larger-scale deterministic simulation, and (iii)~reference validation against documented VeriServe and vLLM failure scenarios.
+
+\section{Block Diagram / Flowchart}
+Figure~\ref{fig:system} shows how each deterministic run generates ordered JSONL traces for TLA+ conformance checking alongside comparative recovery metrics across environments \textsc{E1}--\textsc{E3}.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.94\linewidth}{!}{\input{\vectorpath/architecture}}
+\caption{Simulation, trace validation, and recovery-policy comparison architecture}
+\label{fig:system}
+\end{figure}
+
+\section{Algorithms and Working Principle}
+
+\subsection{Workload calibration and reference validation}
+Arrival times and token lengths are sampled from disjoint calibration and evaluation windows of the Azure LLM Inference Trace 2024 \cite{azure,dynamo}, paired with DistServe and Vidur timing profiles \cite{distserve,vidur}. Before running policy comparisons, we validate fault-free timings against held-out measurements and confirm simulator state transitions against documented VeriServe and vLLM failure scenarios.
+
+\subsection{Formal model and verification}
+We extend VeriServe's \texttt{PdCore.tla} with explicit recovery environments (\textsc{E1}--\textsc{E3}), starting from one prefill worker, two decode workers, two blocks per decode worker, and two requests. Using TLC \cite{lamport}, we check:
+\begin{align}
+ &\square\,\mathit{ResourceOwnershipValid} \label{eq:safe}\\
+ &\forall r\in\mathit{Requests}:\ \mathit{Admitted}(r)\leadsto\mathit{Terminal}(r) \label{eq:live}\\
+ &\mathit{RecoveryEligible}\leadsto\mathit{SufficientCapacity} \label{eq:rec}
+\end{align}
+Under bounded faults and weak fairness on enabled delivery, completion, timeout, and recovery actions (with symmetry disabled for temporal checks), Table~\ref{tab:quarantine} illustrates how two interruptions can leave 50\% of memory free while reducing admissible two-block requests to zero even though Equations~\eqref{eq:safe}--\eqref{eq:live} hold.
+
+\begin{table}[H]
+\centering
+\caption{Two-worker quarantine progression for $b=2$ block requests}
+\label{tab:quarantine}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{System State} & \textbf{Worker A} & \textbf{Worker B} & \textbf{Free Blocks} & \textbf{Admissible} \mbox{($b=2$)} \\
+\midrule
+Healthy & Free, Free & Free, Free & 4 (100\%) & 2 \\
+1st interruption & Quar., Free & Free, Free & 3 (75\%) & 1 \\
+2nd interruption & Quar., Free & Quar., Free & 2 (50\%) & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\subsection{Admission capacity and recovery environments}
+Given $F_w(t)$ usable free blocks on decode worker $w$ at time $t$, the cluster's admission capacity for $b$-block requests and its normalized recovery ratio are:
+\begin{equation}
+ A_b(t) = \sum_{w\in W}\left\lfloor\frac{F_w(t)}{b}\right\rfloor, \qquad R_b(t) = \frac{A_b(t)}{A_b(0)}\quad (A_b(0) > 0).
+ \label{eq:cap}
+\end{equation}
+We measure recovery latency from $\mathit{RecoveryEligible}$ until $R_b(t) \geq \theta$ holds, cross-checking $A_b(t)$ against actual router admissions on a cloned state. Because reclamation policies rely on different hardware guarantees, we evaluate each policy strictly within its compatible environment (Table~\ref{tab:envs}), accounting for full recovery costs and disqualifying any run that fails Equation~\eqref{eq:safe} or TLC trace validation.
+
+\begin{table}[H]
+\centering
+\caption{Explicit recovery environments and compatible reclamation policies}
+\label{tab:envs}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Env.} & \textbf{System Guarantee} & \textbf{Compatible Policy} & \textbf{Mechanism and Cost} \\
+\midrule
+\textsc{E1} & No reliable transfer-stop confirmation & Conservative quarantine & Quarantines uncertain blocks until worker exit or restart. \\
+\textsc{E2} & Eventual transfer-stop confirmation & Lease-based reclamation & Renews leases; waits for stop confirmation before reuse. \\
+\textsc{E3} & Trusted write isolation or reset barrier & Epoch-based recovery & Retires worker generation and enforces reset barrier. \\
+\bottomrule
+\end{tabularx}
+\end{table}

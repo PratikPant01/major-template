@@ -1,0 +1,14 @@
+\chapter{Literature Review}
+\label{chap:literature}
+
+\section{Related Works}
+DistServe introduced disaggregated prefill--decode serving to maximize goodput under latency targets \cite{distserve}, while Vidur demonstrated that combining operator latency profiles with cluster topology accurately estimates LLM serving performance without requiring large GPU runs \cite{vidur}. For protocol verification, Cirstea \etal showed how TLA+ trace validation constrains formal models with runtime logs to pinpoint the first state divergence \cite{trace}.
+
+\section{Existing Systems and Limitations}
+\begin{itemize}
+    \item \textbf{VeriServe:} Provides a public TLA+ specification (\texttt{PdCore.tla}), TLAPS safety proofs, and trace-validation tools distinguishing active, draining, and quarantined pages \cite{hao,veriserve}. However, its formal theorem is scoped to memory safety ($\square\,\mathit{Safety}$): liveness is excluded, request finality is runtime behaviour, and quarantined pages remain unavailable by design.
+    \item \textbf{vLLM NIXL Leases:} Highlights the operational cost of static timeouts (locking gigabytes of memory or evicting queued requests), while software lease expiry alone cannot confirm that an in-flight one-sided RDMA write has stopped \cite{lease}.
+    \item \textbf{Phantom-KV and LUMEN:} Phantom-KV checks stalled requests and leaked references via deterministic replay \cite{phantom}, and LUMEN coordinates fault redistribution \cite{lumen}. Neither characterizes the minimum recovery guarantees (\textsc{E1}--\textsc{E3}) needed to restore request-size-dependent admission capacity after quarantine.
+\end{itemize}
+
+Rather than rebuilding a verified safety engine or merely observing that quarantine lowers memory, our work focuses on characterizing sufficient recovery conditions and quantifying compatible reclamation policy trade-offs.

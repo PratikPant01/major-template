@@ -1,0 +1,39 @@
+\begin{tikzpicture}[
+    x=1cm,
+    y=1cm,
+    box/.style={
+        draw=black,
+        rectangle,
+        rounded corners=1pt,
+        minimum height=1.05cm,
+        text width=3.55cm,
+        align=center,
+        font=\small,
+        inner sep=3pt
+    },
+    arr/.style={->,>=stealth,semithick}
+]
+\node[box] (arr) at (-4.45,0) {Arrival and\\fault schedules};
+\node[box] (tim) at (0,0) {Latency and\\memory profiles};
+\node[box] (pol) at (4.45,0) {Recovery environment\\and policy (\textsc{E1}--\textsc{E3})};
+
+\node[box,text width=10.2cm] (loop) at (0,-1.7) {Deterministic event engine and virtual clock (Go)};
+\foreach \i in {arr,tim,pol} \draw[arr] (\i.south) -- (\i.south |- loop.north);
+
+\node[box] (p) at (-4.45,-3.4) {Router and\\prefill workers};
+\node[box] (x) at (0,-3.4) {Block allocation\\and KV transfer};
+\node[box] (d) at (4.45,-3.4) {Decode workers\\and request status};
+\foreach \i in {p,x,d} \draw[arr] (\i.north |- loop.south) -- (\i.north);
+\draw[arr] (p) -- (x);
+\draw[arr] (x) -- (d);
+
+\node[box,text width=10.2cm] (log) at (0,-5.1) {Ordered JSONL trace of events and state changes};
+\foreach \i in {p,x,d} \draw[arr] (\i.south) -- (\i.south |- log.north);
+
+\node[box] (spec) at (-4.45,-6.95) {Extended VeriServe\\TLA+ spec (\texttt{PdCore})};
+\node[box] (check) at (0,-6.95) {TLC checks and\\trace validation};
+\node[box] (metrics) at (4.45,-6.95) {Replay viewer and\\policy metrics};
+\draw[arr] (spec) -- (check);
+\draw[arr] (log) -- (check);
+\draw[arr] (metrics.north |- log.south) -- (metrics.north);
+\end{tikzpicture}

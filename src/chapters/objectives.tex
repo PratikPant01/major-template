@@ -1,0 +1,12 @@
+\chapter{Objectives}
+\label{chap:objectives}
+
+\section{General Objective}
+To determine the minimum recovery guarantees under which a memory-safe disaggregated LLM inference service can safely restore usable, request-size-dependent serving capacity after repeated KV-cache transfer interruptions while ensuring admitted requests terminate.
+
+\section{Specific Objectives}
+\begin{enumerate}[label=\arabic*.,itemsep=5pt]
+    \item \textbf{Check capacity-stall behaviour (RQ1):} Extend VeriServe's \texttt{PdCore.tla} with recovery environments (\textsc{E1}--\textsc{E3}) and use TLC to test whether memory safety and request termination can hold while serving capacity remains permanently below a recovery threshold.
+    \item \textbf{Characterize recovery guarantees (RQ2):} Identify via bounded TLC checks which recovery environments and weak-fairness assumptions are sufficient or insufficient to restore request-size-dependent admission capacity safely.
+    \item \textbf{Evaluate reclamation policies (RQ3):} Build a deterministic Go simulator validated against reference failure scenarios and the extended TLA+ model, and compare compatible policies on matched fault schedules using admission capacity, recovery latency, recomputation, and goodput.
+\end{enumerate}

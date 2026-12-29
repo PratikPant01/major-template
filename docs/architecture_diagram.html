@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interactive Architecture &amp; Quarantine Flow: Disaggregated LLM Inference</title>
+<style>
+  :root {
+    --fg: var(--foreground, #18181b);
+    --fg-muted: var(--muted-foreground, #52525b);
+    --surface: var(--card, #ffffff);
+    --surface-alt: var(--secondary, #f4f4f5);
+    --bdr: var(--border, #d4d4d8);
+    --pri: var(--primary, #1e3a5f);
+    --pri-fg: var(--primary-foreground, #ffffff);
+    --ok: var(--success, #166534);
+    --warn: var(--warning, #92400e);
+    --err: var(--destructive, #991b1b);
+    --rad: var(--radius, 8px);
+    --sans: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif);
+    --mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--fg);
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 4px 0;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--bdr);
+    padding-bottom: 10px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 1px solid var(--bdr);
+    background: var(--surface);
+    color: var(--fg-muted);
+    padding: 7px 13px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .tab-btn:hover { border-color: var(--pri); color: var(--fg); }
+  .tab-btn.active {
+    background: var(--pri);
+    color: var(--pri-fg);
+    border-color: var(--pri);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--bdr);
+    border-radius: var(--rad);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--fg);
+  }
+  .card-sub {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    color: var(--fg-muted);
+  }
+
+  .svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    min-width: 660px;
+    height: auto;
+  }
+  .arch-node { cursor: pointer; }
+  .arch-node:hover rect.box-bg { stroke: #1e3a5f; stroke-width: 2.2; }
+  .arch-node.selected rect.box-bg { stroke: #1e3a5f; stroke-width: 2.8; }
+
+  .inspector {
+    background: var(--surface-alt);
+    border: 1px solid var(--bdr);
+    border-left: 3px solid var(--pri);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+  .inspector h4 {
+    margin: 0 0 5px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--fg);
+  }
+  .inspector p {
+    margin: 0 0 8px;
+    font-size: 12.8px;
+    color: var(--fg-muted);
+  }
+  .inspector p:last-child { margin-bottom: 0; }
+  .inspector-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .mini-box {
+    background: var(--surface);
+    border: 1px solid var(--bdr);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .mini-box strong {
+    display: block;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--fg-muted);
+    margin-bottom: 2px;
+  }
+
+  .ctrl-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .step-btn {
+    border: 1px solid var(--bdr);
+    background: var(--surface-alt);
+    color: var(--fg);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .step-btn.active {
+    background: var(--pri);
+    color: var(--pri-fg);
+    border-color: var(--pri);
+  }
+
+  .sim-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .worker-card {
+    background: var(--surface-alt);
+    border: 1px solid var(--bdr);
+    border-radius: 7px;
+    padding: 11px;
+  }
+  .worker-head {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-weight: 700;
+    font-size: 12.5px;
+  }
+  .blocks-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .blk {
+    border-radius: 6px;
+    padding: 10px 8px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 12px;
+    border: 1.5px solid transparent;
+  }
+  .blk.free { background: rgba(22, 163, 74, 0.12); color: #166534; border-color: #16a34a; }
+  .blk.quar { background: rgba(220, 38, 38, 0.12); color: #991b1b; border-color: #dc2626; }
+  .blk.drain { background: rgba(217, 119, 6, 0.12); color: #92400e; border-color: #d97706; }
+  .blk.epoch { background: rgba(30, 58, 95, 0.12); color: #1e3a5f; border-color: #1e3a5f; }
+  .blk small { display: block; font-weight: 500; font-size: 10.5px; margin-top: 2px; }
+
+  .metrics-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .metric {
+    background: var(--surface-alt);
+    border: 1px solid var(--bdr);
+    border-radius: 6px;
+    padding: 8px;
+    text-align: center;
+  }
+  .metric-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+  .metric-val {
+    font-size: 15px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .val-ok { color: #16a34a; }
+  .val-warn { color: #d97706; }
+  .val-err { color: #dc2626; }
+
+  .formula-strip {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-alt);
+    border: 1px solid var(--bdr);
+    border-radius: 6px;
+    padding: 8px 10px;
+    overflow-x: auto;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" onclick="showTab('arch', this)">1. System Architecture</button>
+    <button class="tab-btn" onclick="showTab('stall', this)">2. Quarantine Stall Walkthrough</button>
+    <button class="tab-btn" onclick="showTab('states', this)">3. PdLedger 5-State Machine</button>
+  </div>
+
+  <!-- TAB 1 -->
+  <div id="tab-arch" class="panel active">
+    <div class="card">
+      <h3 class="card-title">Five-Layer Verification and Fault-Simulation Architecture</h3>
+      <p class="card-sub">Select any component below to inspect its inputs, outputs, and role in connecting the Go simulator to VeriServe's TLA+ specification.</p>
+
+      <div class="svg-wrap">
+        <svg viewBox="0 0 880 490" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#52525b"/>
+            </marker>
+          </defs>
+
+          <g class="arch-node selected" data-id="inputs" onclick="selectNode('inputs', this)">
+            <rect class="box-bg" x="16" y="14" width="272" height="72" rx="7" fill="#f0f4f8" stroke="#1e3a5f" stroke-width="1.6"/>
+            <text x="152" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a5f">Arrival &amp; Fault Schedules</text>
+            <text x="152" y="53" text-anchor="middle" font-size="10" fill="#3f3f46">Azure 2024 Trace + Pre-generated Faults</text>
+            <text x="152" y="69" text-anchor="middle" font-size="9.5" fill="#6b7280">Immutable per run</text>
+          </g>
+
+          <g class="arch-node" data-id="profiles" onclick="selectNode('profiles', this)">
+            <rect class="box-bg" x="304" y="14" width="272" height="72" rx="7" fill="#f0f4f8" stroke="#94a3b8" stroke-width="1.4"/>
+            <text x="440" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a5f">Latency &amp; Memory Profiles</text>
+            <text x="440" y="53" text-anchor="middle" font-size="10" fill="#3f3f46">DistServe &amp; Vidur Timing Models</text>
+            <text x="440" y="69" text-anchor="middle" font-size="9.5" fill="#6b7280">Calibrated CPU execution</text>
+          </g>
+
+          <g class="arch-node" data-id="policy" onclick="selectNode('policy', this)">
+            <rect class="box-bg" x="592" y="14" width="272" height="72" rx="7" fill="#f0f4f8" stroke="#94a3b8" stroke-width="1.4"/>
+            <text x="728" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a5f">Recovery Env. &amp; Policy (E1-E3)</text>
+            <text x="728" y="53" text-anchor="middle" font-size="10" fill="#3f3f46">Quarantine | Lease | Epoch Barrier</text>
+            <text x="728" y="69" text-anchor="middle" font-size="9.5" fill="#6b7280">Hardware-matched reclamation rules</text>
+          </g>
+
+          <line x1="152" y1="86" x2="152" y2="106" stroke="#52525b" stroke-width="1.6" marker-end="url(#ar)"/>
+          <line x1="440" y1="86" x2="440" y2="106" stroke="#52525b" stroke-width="1.6" marker-end="url(#ar)"/>
+          <line x1="728" y1="86" x2="728" y2="106" stroke="#52525b" stroke-width="1.6" marker-end="url(#ar)"/>
+
+          <g class="arch-node" data-id="engine" onclick="selectNode('engine', this)">
+            <rect class="box-bg" x="16" y="110" width="848" height="56" rx="7" fill="#1e3a5f" stroke="#1e3a5f" stroke-width="1.4"/>
+            <text x="440" y="134" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Deterministic Discrete-Event Engine &amp; Virtual Clock (Go)</text>
+            <text x="440" y="152" text-anchor="middle" font-size="10.5" fill="#dbeafe">Single-threaded event queue, reproducible seeds, zero fault-timing drift</text>
+          </g>
+
+          <line x1="152" y1="166" x2="152" y2="186" stroke="#52525b" stroke-width="1.6" marker-end="url(#ar)"/>
+          <line x1="440" y1="166" x2="440" y2="186" stroke="#52525b" stroke-width="1.6" marker-end="url(#ar)"/>
+          <line x1="728" y1="166" x2="728" y2="186" stroke="#52525b" stroke-width="1.6" marker-end="url(#ar)"/>
+
+          <g class="arch-node" data-id="prefill" onclick="selectNode('prefill', this)">
+            <rect class="box-bg" x="16" y="190" width="260" height="88" rx="7" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.4"/>
+            <text x="146" y="213" text-anchor="middle" font-size="12" font-weight="700" fill="#18181b">Router &amp; Prefill Workers</text>
+            <text x="146" y="231" text-anchor="middle" font-size="10" fill="#3f3f46">Checks admission capacity A_b(t)</text>
+            <text x="146" y="247" text-anchor="middle" font-size="10" fill="#3f3f46">Computes prompt and KV blocks</text>
+            <text x="146" y="265" text-anchor="middle" font-size="9.5" font-weight="600" fill="#92400e">Tracks recomputed tokens on abort</text>
+          </g>
+
+          <line x1="276" y1="234" x2="306" y2="234" stroke="#52525b" stroke-width="1.8" marker-end="url(#ar)"/>
+
+          <g class="arch-node" data-id="transfer" onclick="selectNode('transfer', this)">
+            <rect class="box-bg" x="310" y="190" width="260" height="88" rx="7" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+            <text x="440" y="213" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">One-Sided RDMA KV Transfer</text>
+            <text x="440" y="231" text-anchor="middle" font-size="10" fill="#3f3f46">Models in-flight remote writes</text>
+            <text x="440" y="247" text-anchor="middle" font-size="10" fill="#3f3f46">Mid-transfer cancel / link loss</text>
+            <text x="440" y="265" text-anchor="middle" font-size="9.5" font-weight="700" fill="#991b1b">Stale-write hazard zone</text>
+          </g>
+
+          <line x1="570" y1="234" x2="600" y2="234" stroke="#52525b" stroke-width="1.8" marker-end="url(#ar)"/>
+
+          <g class="arch-node" data-id="decode" onclick="selectNode('decode', this)">
+            <rect class="box-bg" x="604" y="190" width="260" height="88" rx="7" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+            <text x="734" y="213" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">Decode Workers &amp; PdLedger</text>
+            <text x="734" y="231" text-anchor="middle" font-size="10" fill="#3f3f46">5 page states + generation counters</text>
+            <text x="734" y="247" text-anchor="middle" font-size="10" fill="#3f3f46">Executes E1/E2/E3 reclamation</text>
+            <text x="734" y="265" text-anchor="middle" font-size="9.5" font-weight="600" fill="#166534">Reports usable capacity A_b(t)</text>
+          </g>
+
+          <line x1="146" y1="278" x2="146" y2="298" stroke="#52525b" stroke-width="1.6" marker-end="url(#ar)"/>
+          <line x1="440" y1="278" x2="440" y2="298" stroke="#52525b" stroke-width="1.6" marker-end="url(#ar)"/>
+          <line x1="734" y1="278" x2="734" y2="298" stroke="#52525b" stroke-width="1.6" marker-end="url(#ar)"/>
+
+          <g class="arch-node" data-id="jsonl" onclick="selectNode('jsonl', this)">
+            <rect class="box-bg" x="16" y="302" width="848" height="52" rx="7" fill="#27272a" stroke="#18181b" stroke-width="1.4"/>
+            <text x="440" y="324" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">Ordered JSONL Execution Trace Log</text>
+            <text x="440" y="342" text-anchor="middle" font-size="10" font-family="monospace" fill="#d4d4d8">{run_id, event_id, virtual_time, action, req_id, worker_id, block_ids, gen, transfer_id, cause, state_change}</text>
+          </g>
+
+          <line x1="440" y1="354" x2="440" y2="376" stroke="#52525b" stroke-width="1.6" marker-end="url(#ar)"/>
+          <line x1="728" y1="354" x2="728" y2="376" stroke="#52525b" stroke-width="1.6" marker-end="url(#ar)"/>
+
+          <g class="arch-node" data-id="tla" onclick="selectNode('tla', this)">
+            <rect class="box-bg" x="16" y="380" width="262" height="94" rx="7" fill="#ffffff" stroke="#71717a" stroke-width="1.4"/>
+            <text x="147" y="403" text-anchor="middle" font-size="12" font-weight="700" fill="#18181b">Extended TLA+ Spec (PdCore)</text>
+            <text x="147" y="421" text-anchor="middle" font-size="10" fill="#3f3f46">VeriServe PdCore.tla + E1-E3</text>
+            <text x="147" y="437" text-anchor="middle" font-size="10" fill="#3f3f46">Safety, Termination, Recovery</text>
+            <text x="147" y="457" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1e3a5f">Weak Fairness, No Symmetry</text>
+          </g>
+
+          <line x1="278" y1="427" x2="306" y2="427" stroke="#52525b" stroke-width="1.8" marker-end="url(#ar)"/>
+
+          <g class="arch-node" data-id="tlc" onclick="selectNode('tlc', this)">
+            <rect class="box-bg" x="310" y="380" width="262" height="94" rx="7" fill="#f0f4f8" stroke="#1e3a5f" stroke-width="1.6"/>
+            <text x="441" y="403" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a5f">TLC Checker &amp; Trace Gate</text>
+            <text x="441" y="421" text-anchor="middle" font-size="10" fill="#3f3f46">1. Bounded model check (1P, 2D, 2blk)</text>
+            <text x="441" y="437" text-anchor="middle" font-size="10" fill="#3f3f46">2. Validates Go JSONL traces vs spec</text>
+            <text x="441" y="457" text-anchor="middle" font-size="9.5" font-weight="700" fill="#991b1b">Disqualifies any safety failure</text>
+          </g>
+
+          <g class="arch-node" data-id="ui" onclick="selectNode('ui', this)">
+            <rect class="box-bg" x="598" y="380" width="266" height="94" rx="7" fill="#ffffff" stroke="#71717a" stroke-width="1.4"/>
+            <text x="731" y="403" text-anchor="middle" font-size="12" font-weight="700" fill="#18181b">Python Stats &amp; D3 Replay UI</text>
+            <text x="731" y="421" text-anchor="middle" font-size="10" fill="#3f3f46">30 matched runs, 95% bootstrap CIs</text>
+            <text x="731" y="437" text-anchor="middle" font-size="10" fill="#3f3f46">Latency, recompute, goodput</text>
+            <text x="731" y="457" text-anchor="middle" font-size="9.5" font-weight="600" fill="#166534">React + TypeScript + D3 timeline</text>
+          </g>
+        </svg>
+      </div>
+
+      <div id="arch-inspector" class="inspector"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2 -->
+  <div id="tab-stall" class="panel">
+    <div class="card">
+      <h3 class="card-title">2-Worker Quarantine Stall and E1-E3 Recovery Walkthrough (b = 2)</h3>
+      <p class="card-sub">Step through each stage to observe how raw free memory stays at 50% while usable admission capacity drops to zero.</p>
+
+      <div class="ctrl-row" id="sim-controls">
+        <button class="step-btn active" onclick="setScenario('healthy', this)">1. Healthy</button>
+        <button class="step-btn" onclick="setScenario('fault1', this)">2. 1st Interruption</button>
+        <button class="step-btn" onclick="setScenario('fault2', this)">3. 2nd Interruption (Stall)</button>
+        <button class="step-btn" onclick="setScenario('e1', this)">4a. Recover via E1</button>
+        <button class="step-btn" onclick="setScenario('e2', this)">4b. Recover via E2</button>
+        <button class="step-btn" onclick="setScenario('e3', this)">4c. Recover via E3</button>
+      </div>
+
+      <div class="sim-grid">
+        <div class="worker-card">
+          <div class="worker-head"><span>Decode Worker A</span><span id="wa-free">F_A = 2</span></div>
+          <div class="blocks-row">
+            <div id="wa-b1" class="blk free">Block A1<small>FREE (gen 0)</small></div>
+            <div id="wa-b2" class="blk free">Block A2<small>FREE (gen 0)</small></div>
+          </div>
+        </div>
+        <div class="worker-card">
+          <div class="worker-head"><span>Decode Worker B</span><span id="wb-free">F_B = 2</span></div>
+          <div class="blocks-row">
+            <div id="wb-b1" class="blk free">Block B1<small>FREE (gen 0)</small></div>
+            <div id="wb-b2" class="blk free">Block B2<small>FREE (gen 0)</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics-bar">
+        <div class="metric"><div class="metric-lbl">Raw Free</div><div id="m-raw" class="metric-val val-ok">4/4 (100%)</div></div>
+        <div class="metric"><div class="metric-lbl">Admissible A2</div><div id="m-ab" class="metric-val val-ok">2 slots</div></div>
+        <div class="metric"><div class="metric-lbl">Ratio R2</div><div id="m-rb" class="metric-val val-ok">100%</div></div>
+        <div class="metric"><div class="metric-lbl">Safety &amp; Term.</div><div class="metric-val val-ok">PASS / PASS</div></div>
+        <div class="metric"><div class="metric-lbl">Service</div><div id="m-stat" class="metric-val val-ok">HEALTHY</div></div>
+      </div>
+
+      <div class="formula-strip" id="m-formula">A_2(t) = floor(2/2) + floor(2/2) = 1 + 1 = 2  |  R_2(t) = 2 / 2 = 1.00</div>
+      <div class="inspector" id="m-explain"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3 -->
+  <div id="tab-states" class="panel">
+    <div class="card">
+      <h3 class="card-title">PdLedger 5-State Page Lifecycle (Extended with E1-E3 Recovery)</h3>
+      <p class="card-sub">Every physical KV block carries a versioned ticket <code>(page, gen)</code> and transitions across five explicit states. Select a state below to inspect its rules.</p>
+
+      <div class="ctrl-row" id="state-btns">
+        <button class="step-btn active" onclick="selectState('FREE', this)">1. FREE</button>
+        <button class="step-btn" onclick="selectState('PRIVATE', this)">2. PRIVATE</button>
+        <button class="step-btn" onclick="selectState('SHARED', this)">3. SHARED</button>
+        <button class="step-btn" onclick="selectState('DRAINING', this)">4. DRAINING</button>
+        <button class="step-btn" onclick="selectState('QUARANTINED', this)">5. QUARANTINED</button>
+      </div>
+
+      <div id="state-inspector" class="inspector"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const ARCH_DATA = {
+  inputs: {
+    title: "Arrival & Fault Schedules (Layer 1: Inputs)",
+    desc: "Feeds arrival times and prompt/output lengths from disjoint calibration and evaluation slices of the Azure LLM Inference Trace 2024. Fault timings (cancellations and link losses) are pre-generated in an external immutable schedule so policy retries never shift later faults.",
+    in: "Azure LLM Inference Trace 2024 + seeded fault generator",
+    out: "Immutable event schedule shared identically across E1, E2, and E3",
+    owner: "Member 3 (Validation & Experiments)"
+  },
+  profiles: {
+    title: "Latency & Memory Profiles (Layer 1: Calibration)",
+    desc: "Replaces multi-GPU CUDA execution with calibrated latency and KV-memory models based on DistServe (OSDI 2024) and Vidur (MLSys 2024), validated against held-out fault-free measurements.",
+    in: "Published DistServe & Vidur latency/memory curves",
+    out: "Calibrated prefill, RDMA transfer, and decode timings",
+    owner: "Member 3 (Calibration) + Member 2 (Go integration)"
+  },
+  policy: {
+    title: "Recovery Environment & Policy Config (Layer 1: E1-E3)",
+    desc: "Evaluates each reclamation policy strictly inside its compatible environment: E1 (Conservative Quarantine), E2 (Lease-Based Reclamation with stop-confirmation), and E3 (Epoch-Based Recovery with reset barrier).",
+    in: "Environment ID (E1/E2/E3), lease duration, barrier/restart costs",
+    out: "Reclamation policy rules executed by decode workers",
+    owner: "Member 1 (Formal rules) + Member 2 (Policy code)"
+  },
+  engine: {
+    title: "Deterministic Discrete-Event Engine & Virtual Clock (Layer 2)",
+    desc: "Single-threaded Go event loop advancing virtual time deterministically event by event. Runs 10 pilot and 30 main matched schedules cleanly on a standard CPU workstation.",
+    in: "External schedule + timing profiles + recovery policy",
+    out: "Ordered state transitions across Router, Prefill, Transfer, and Decode pools",
+    owner: "Member 2 (Go Simulator Lead)"
+  },
+  prefill: {
+    title: "Router & Prefill Worker Pool (Layer 3)",
+    desc: "Checks admission availability for b co-located decode blocks, computes prompt prefill, produces KV blocks, and counts recomputed tokens whenever a request is aborted or reset.",
+    in: "Request arrivals and decode capacity state",
+    out: "KV transfer requests and recomputed token counts",
+    owner: "Member 2 (Go Simulator)"
+  },
+  transfer: {
+    title: "One-Sided RDMA KV Transfer (Layer 3: Hazard Zone)",
+    desc: "Models asynchronous one-sided RDMA writes from Prefill to Decode GPU memory and injects cancellations or link losses mid-transfer, tracking in-flight writes independently of request termination.",
+    in: "Reserved decode block tickets (page, gen) + external fault schedule",
+    out: "Completion, interruption, stop-confirmation, or stale-write events",
+    owner: "Member 2 (Go) + Member 1 (TLA+ mapping)"
+  },
+  decode: {
+    title: "Decode Worker Pool & PdLedger State Machine (Layer 3)",
+    desc: "Tracks each block across FREE, PRIVATE, SHARED, DRAINING, and QUARANTINED with generation counters, executes token decode, runs E1-E3 reclamation, and computes live F_w(t) and A_b(t).",
+    in: "KV transfer events, cancellations, timeouts, and recovery triggers",
+    out: "Completed requests, goodput stats, and updated block states",
+    owner: "Member 2 (Go) + Member 1 (Invariants)"
+  },
+  jsonl: {
+    title: "Ordered JSONL Trace Log (Layer 4)",
+    desc: "Emits one structured JSON line per atomic transition containing run_id, event_id, virtual_time, action, req_id, worker_id, block_ids, gen, transfer_id, cause, and state_change.",
+    in: "State transitions from all pipeline components",
+    out: "Immutable .jsonl trace files for TLC trace validation and the D3 UI",
+    owner: "All Members (Schema locked in Week 4)"
+  },
+  tla: {
+    title: "Extended VeriServe TLA+ Specification (Layer 5)",
+    desc: "Extends Hao AI Lab's public PdCore.tla with explicit E1-E3 recovery transitions and checks Safety, Request Termination, and Capacity Recovery under weak fairness with symmetry disabled for temporal checks.",
+    in: "Upstream PdCore.tla + E1-E3 formal definitions",
+    out: "TLA+ modules and separate safety/temporal TLC configs",
+    owner: "Member 1 (Formal Methods Lead)"
+  },
+  tlc: {
+    title: "TLC Model Checker & Trace Validation Gate (Layer 5)",
+    desc: "Runs bounded model checks (1P, 2D, 2 blocks/worker, 2 requests) to check stalls in E1 and recovery in E2/E3, and validates Go JSONL traces against the spec. Any run failing safety is disqualified.",
+    in: "Extended TLA+ spec + Go JSONL traces",
+    out: "Counterexample traces, state bounds, and validation verdicts",
+    owner: "Member 1 (TLC) + Member 3 (Reference validation)"
+  },
+  ui: {
+    title: "Python Statistics & D3 Replay Viewer (Layer 5)",
+    desc: "Python (NumPy, pandas, SciPy) aggregates 30 matched runs with 95% bootstrap confidence intervals for recovery latency, A_b(t), recomputed tokens, goodput, and non-recovery rate. React, TypeScript, and D3.js visualize block and quarantine timelines.",
+    in: "Validated JSONL traces and summary CSVs",
+    out: "Comparative metrics, confidence intervals, and replay UI",
+    owner: "Member 3 (Analytics & Visualization Lead)"
+  }
+};
+
+function selectNode(id, el) {
+  document.querySelectorAll('.arch-node').forEach(n => n.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  const d = ARCH_DATA[id];
+  document.getElementById('arch-inspector').innerHTML = `
+    <h4>${d.title}</h4>
+    <p>${d.desc}</p>
+    <div class="inspector-grid">
+      <div class="mini-box"><strong>Inputs</strong>${d.in}</div>
+      <div class="mini-box"><strong>Outputs</strong>${d.out}</div>
+      <div class="mini-box"><strong>Team Owner</strong>${d.owner}</div>
+    </div>
+  `;
+}
+
+const SCENARIOS = {
+  healthy: {
+    blocks: [
+      { cls: 'free', txt: 'Block A1', sub: 'FREE (gen 0)' },
+      { cls: 'free', txt: 'Block A2', sub: 'FREE (gen 0)' },
+      { cls: 'free', txt: 'Block B1', sub: 'FREE (gen 0)' },
+      { cls: 'free', txt: 'Block B2', sub: 'FREE (gen 0)' }
+    ],
+    fa: 2, fb: 2, raw: '4/4 (100%)', ab: '2 slots', rb: '100%',
+    abCls: 'val-ok', rbCls: 'val-ok', stat: 'HEALTHY', statCls: 'val-ok',
+    formula: 'A_2(t) = floor(2/2) + floor(2/2) = 1 + 1 = 2  |  R_2(t) = 2 / 2 = 1.00',
+    title: 'Healthy Baseline',
+    explain: 'Both Decode Worker A and Worker B have 2 free blocks each. Either worker can admit a new request needing b = 2 co-located blocks.'
+  },
+  fault1: {
+    blocks: [
+      { cls: 'quar', txt: 'Block A1', sub: 'QUARANTINED' },
+      { cls: 'free', txt: 'Block A2', sub: 'FREE (gen 0)' },
+      { cls: 'free', txt: 'Block B1', sub: 'FREE (gen 0)' },
+      { cls: 'free', txt: 'Block B2', sub: 'FREE (gen 0)' }
+    ],
+    fa: 1, fb: 2, raw: '3/4 (75%)', ab: '1 slot', rb: '50%',
+    abCls: 'val-warn', rbCls: 'val-warn', stat: 'DEGRADED', statCls: 'val-warn',
+    formula: 'A_2(t) = floor(1/2) + floor(2/2) = 0 + 1 = 1  |  R_2(t) = 1 / 2 = 0.50',
+    title: 'After 1st Mid-Transfer Interruption (Worker A)',
+    explain: 'A client cancelled mid-RDMA transfer to Block A1. Because the write may still be in flight, A1 is quarantined. Worker A still has 1 free block (A2), but floor(1/2) = 0, leaving only Worker B able to admit a b = 2 request.'
+  },
+  fault2: {
+    blocks: [
+      { cls: 'quar', txt: 'Block A1', sub: 'QUARANTINED' },
+      { cls: 'free', txt: 'Block A2', sub: 'FREE (gen 0)' },
+      { cls: 'quar', txt: 'Block B1', sub: 'QUARANTINED' },
+      { cls: 'free', txt: 'Block B2', sub: 'FREE (gen 0)' }
+    ],
+    fa: 1, fb: 1, raw: '2/4 (50%)', ab: '0 slots', rb: '0%',
+    abCls: 'val-err', rbCls: 'val-err', stat: 'UNAVAILABLE', statCls: 'val-err',
+    formula: 'A_2(t) = floor(1/2) + floor(1/2) = 0 + 0 = 0  |  R_2(t) = 0 / 2 = 0.00 (< theta)',
+    title: 'Capacity Stall Under E1 Conservative Quarantine',
+    explain: 'A second interruption quarantines Block B1. All active requests have terminated, memory safety holds, and 50% of cluster memory is free, yet zero new b = 2 requests can be admitted.'
+  },
+  e1: {
+    blocks: [
+      { cls: 'drain', txt: 'Block A1', sub: 'RESTARTING' },
+      { cls: 'drain', txt: 'Block A2', sub: 'OFFLINE' },
+      { cls: 'quar', txt: 'Block B1', sub: 'QUARANTINED' },
+      { cls: 'free', txt: 'Block B2', sub: 'FREE (gen 0)' }
+    ],
+    fa: 0, fb: 1, raw: 'Reloading', ab: '0 -> 2 (slow)', rb: 'Restarting',
+    abCls: 'val-warn', rbCls: 'val-warn', stat: 'DOWNTIME', statCls: 'val-warn',
+    formula: 'E1 Guarantee: None -> Must restart decode worker process and reload weights',
+    title: 'E1 Recovery: Conservative Quarantine (Worker Restart)',
+    explain: 'Without stop-confirmation or write isolation, safely freeing quarantined blocks requires restarting the worker process. Safety holds, at the cost of long recovery downtime.'
+  },
+  e2: {
+    blocks: [
+      { cls: 'free', txt: 'Block A1', sub: 'FREE (ack, g1)' },
+      { cls: 'free', txt: 'Block A2', sub: 'FREE (gen 0)' },
+      { cls: 'free', txt: 'Block B1', sub: 'FREE (ack, g1)' },
+      { cls: 'free', txt: 'Block B2', sub: 'FREE (gen 0)' }
+    ],
+    fa: 2, fb: 2, raw: '4/4 (100%)', ab: '2 slots', rb: '100%',
+    abCls: 'val-ok', rbCls: 'val-ok', stat: 'RECOVERED (E2)', statCls: 'val-ok',
+    formula: 'E2 Guarantee: Transport stop-confirm -> A_2(t) = floor(2/2) + floor(2/2) = 2 (R_2 = 1.00)',
+    title: 'E2 Recovery: Lease-Based Reclamation with Stop Confirmation',
+    explain: 'Once the NIC or transport confirms the aborted RDMA write has stopped, the worker increments generation (gen + 1) and returns A1 and B1 to FREE without restarting workers. Cost: confirmation wait latency.'
+  },
+  e3: {
+    blocks: [
+      { cls: 'epoch', txt: 'Block A1', sub: 'FREE (Epoch+1)' },
+      { cls: 'epoch', txt: 'Block A2', sub: 'FREE (Epoch+1)' },
+      { cls: 'epoch', txt: 'Block B1', sub: 'FREE (Epoch+1)' },
+      { cls: 'epoch', txt: 'Block B2', sub: 'FREE (Epoch+1)' }
+    ],
+    fa: 2, fb: 2, raw: '4/4 (100%)', ab: '2 slots', rb: '100%',
+    abCls: 'val-ok', rbCls: 'val-ok', stat: 'RECOVERED (E3)', statCls: 'val-ok',
+    formula: 'E3 Guarantee: Hardware MR/PD reset barrier -> Bulk fence -> A_2(t) = 2 (R_2 = 1.00)',
+    title: 'E3 Recovery: Epoch-Based Recovery with Reset Barrier',
+    explain: 'Hardware write isolation (such as RDMA Memory Region key revocation) retires the old worker epoch so late writes are rejected by hardware, freeing quarantined blocks in bulk. Cost: barrier drain plus recomputing aborted work.'
+  }
+};
+
+function setScenario(key, btn) {
+  document.querySelectorAll('#sim-controls .step-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const s = SCENARIOS[key];
+  ['wa-b1', 'wa-b2', 'wb-b1', 'wb-b2'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.className = 'blk ' + s.blocks[i].cls;
+    el.innerHTML = `${s.blocks[i].txt}<small>${s.blocks[i].sub}</small>`;
+  });
+  document.getElementById('wa-free').textContent = `F_A = ${s.fa}`;
+  document.getElementById('wb-free').textContent = `F_B = ${s.fb}`;
+  document.getElementById('m-raw').textContent = s.raw;
+  document.getElementById('m-raw').className = 'metric-val ' + (key === 'fault2' ? 'val-warn' : 'val-ok');
+  document.getElementById('m-ab').textContent = s.ab;
+  document.getElementById('m-ab').className = 'metric-val ' + s.abCls;
+  document.getElementById('m-rb').textContent = s.rb;
+  document.getElementById('m-rb').className = 'metric-val ' + s.rbCls;
+  document.getElementById('m-stat').textContent = s.stat;
+  document.getElementById('m-stat').className = 'metric-val ' + s.statCls;
+  document.getElementById('m-formula').textContent = s.formula;
+  document.getElementById('m-explain').innerHTML = `<h4>${s.title}</h4><p>${s.explain}</p>`;
+}
+
+const STATES = {
+  FREE: {
+    title: "State 1: FREE (Usable for Admission)",
+    desc: "The block has zero active owners and zero in-flight RDMA writes. It counts toward F_w(t) and contributes directly to admission capacity A_b(t).",
+    in: "Initial state, clean drain from DRAINING (with gen + 1), or safe reclamation from QUARANTINED under E2 or E3.",
+    out: "Allocated exclusively to an admitted request, moving to PRIVATE.",
+    safety: "Zero in-flight writes may target this block's current generation."
+  },
+  PRIVATE: {
+    title: "State 2: PRIVATE (Exclusive Single-Request Ownership)",
+    desc: "Reserved for a single active request during KV transfer and decode. Only the owning request and its valid (page, gen) ticket may write to this block.",
+    in: "Allocated from FREE upon request admission.",
+    out: "Transitions to SHARED (base PdCore) or DRAINING on finish, cancel, or eviction.",
+    safety: "Isolation invariant: no two active requests hold mutable ownership."
+  },
+  SHARED: {
+    title: "State 3: SHARED (Read-Only State in Base PdCore)",
+    desc: "Part of VeriServe's base PdLedger state machine for immutable shared KV pages. Excluded from our Go simulator scope to keep single-request b-block accounting focused.",
+    in: "Promoted from PRIVATE once written and frozen.",
+    out: "Moves to DRAINING once all readers release references.",
+    safety: "Immutable while shared; no writers permitted."
+  },
+  DRAINING: {
+    title: "State 4: DRAINING (Safe Teardown Gate)",
+    desc: "Blocks enter DRAINING before returning to FREE so the worker can confirm asynchronous transfers have completed cleanly before incrementing generation (gen + 1).",
+    in: "Entered from PRIVATE or SHARED on completion, cancellation, or eviction.",
+    out: "Clean confirmation moves to FREE (gen + 1); timeout or unconfirmed fault moves to QUARANTINED.",
+    safety: "Prevents delayed writes from hitting newly allocated requests."
+  },
+  QUARANTINED: {
+    title: "State 5: QUARANTINED (Isolated Uncertain Memory)",
+    desc: "Entered when an RDMA transfer is interrupted without confirmation that the remote NIC stopped writing. Excluded from F_w(t) to preserve memory safety.",
+    in: "Entered from DRAINING when transfer-stop cannot be confirmed.",
+    out: "E1: locked until worker exit/restart. E2: freed after transport stop-confirmation. E3: bulk-freed after epoch reset barrier.",
+    safety: "Preserves memory safety at the cost of usable capacity A_b(t)."
+  }
+};
+
+function selectState(name, btn) {
+  document.querySelectorAll('#state-btns .step-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const s = STATES[name];
+  document.getElementById('state-inspector').innerHTML = `
+    <h4>${s.title}</h4>
+    <p>${s.desc}</p>
+    <div class="inspector-grid">
+      <div class="mini-box"><strong>Entry Condition</strong>${s.in}</div>
+      <div class="mini-box"><strong>Exit Path</strong>${s.out}</div>
+      <div class="mini-box"><strong>Safety / Capacity Impact</strong>${s.safety}</div>
+    </div>
+  `;
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+selectNode('inputs', document.querySelector('.arch-node[data-id="inputs"]'));
+setScenario('healthy', document.querySelector('#sim-controls .step-btn'));
+selectState('FREE', document.querySelector('#state-btns .step-btn'));
+</script>
+</body>
+</html>

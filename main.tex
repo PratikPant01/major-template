@@ -1,0 +1,60 @@
+\documentclass[12pt]{thapathaliece}
+
+\input{vars.tex}
+
+% Diagram support
+\usepackage{tikz}
+\usetikzlibrary{positioning,shapes,arrows}
+
+% PDF metadata (keeps thapathaliece.cls typography and margins intact)
+\hypersetup{
+    hidelinks,
+    colorlinks=false,
+    allcolors=black,
+    pdftitle={\cTitle},
+    pdfauthor={Pratik Pant, Sitish Kumar Jayaswal, Srijal Basnet},
+    pdfsubject={Major Project Draft Proposal},
+    pdfkeywords={Disaggregated LLM inference, KV cache, formal verification, TLA+, deterministic simulation, service recovery}
+}
+\urlstyle{same}
+\raggedbottom
+% Keep paragraphs and list items intact on one page (move to next page rather than splitting mid-item/paragraph)
+\interlinepenalty=10000
+\setlist[itemize,enumerate]{before={\interlinepenalty=10000}}
+
+\begin{document}
+
+% =====================
+% FRONTMATTER
+% =====================
+\input{src/frontmatter/_coverBase}
+\restoregeometry
+
+\clearpage
+\pagenumbering{roman}
+\input{src/frontmatter/abstract}
+
+% =====================
+% MAINMATTER (per DOECE 0_draft.md)
+% =====================
+\clearpage
+\pagenumbering{arabic}
+
+\input{src/chapters/intro}
+\input{src/chapters/objectives}
+\input{src/chapters/literature}
+\input{src/chapters/method}
+\input{src/chapters/requirements}
+\input{src/chapters/outcomes}
+
+% =====================
+% REFERENCES (IEEE Format)
+% =====================
+\clearpage
+\renewcommand{\bibname}{REFERENCES}
+\begin{singlespace}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{singlespace}
+
+\end{document}

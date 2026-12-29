@@ -1,0 +1,15 @@
+\chapter{Expected Outcomes}
+\label{chap:outcomes}
+
+\section{Project Deliverables}
+Reusing VeriServe's \texttt{PdCore.tla} baseline rather than rebuilding a full serving stack, the project will deliver:
+\begin{itemize}
+    \item \textbf{Extended TLA+ specification and TLC suite:} Formalization of \textsc{E1}--\textsc{E3} recovery transitions, safety/termination checks, and capacity-recovery counterexamples with documented bounds.
+    \item \textbf{Deterministic Go simulator and experiment bundle:} Reproducible fault schedules, compatible reclamation policies, trace-validation scripts, and reference-validated comparisons.
+    \item \textbf{Diagnostic replay viewer:} Lightweight timeline visualization of block ownership, quarantine states, and recovery trajectories.
+\end{itemize}
+
+Work is divided cleanly across three members: Member~1 leads TLA+ modelling and TLC verification; Member~2 builds the deterministic Go simulator and reclamation policies; and Member~3 leads reference validation, matched-schedule experiments, and replay visualization.
+
+\section{Evaluation Plan}
+We will first verify whether \textsc{E1} admits an infinite suffix with $R_b(t) < \theta$ while safety and termination hold, then check restoration under \textsc{E2} and \textsc{E3}. In simulation, we will run 10 pilot and 30 main matched schedules per condition, reporting recovery latency, admission capacity $A_b(t)$, recomputed tokens, goodput (with 95\% bootstrap intervals), non-recovery rates, and TLC model bounds.
