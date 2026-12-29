@@ -1,0 +1,465 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 6 and seed -4607507027079907313 with 4 workers on 16 cores with 2222MB heap and 64MB offheap memory [pid: 1476698] (Linux 7.4.0-6-cachyos amd64, Arch Linux 17.0.21.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /var/tmp/agent/kvtlc/m/r/f_q2cap/Reclaim.tla
+Parsing file /tmp/Integers.tla
+Parsing file /tmp/FiniteSets.tla
+Parsing file /tmp/Naturals.tla
+Parsing file /tmp/Sequences.tla
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module Reclaim
+Starting... (2026-12-29 22:10:11)
+Implied-temporal checking--satisfiability problem has 1 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-29 22:10:13.
+Checking temporal properties for the current state space with 482 total distinct states at (2026-12-29 22:10:16)
+Finished checking temporal properties in 00s at 2026-12-29 22:10:16
+Progress(7) at 2026-12-29 22:10:16: 2,997 states generated (2,997 s/min), 1,293 distinct states found (1,293 ds/min), 813 states left on queue.
+Progress(21) at 2026-12-29 22:10:30: 173,465 states generated, 36,236 distinct states found, 0 states left on queue.
+Checking temporal properties for the complete state space with 36236 total distinct states at (2026-12-29 22:10:30)
+Error: Temporal properties were violated.
+
+Error: The following behavior constitutes a counter-example:
+
+State 1: <Initial predicate>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 0
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<0, 0>> @@
+  <<2, 2>> :> <<0, 0>> @@
+  <<2, 3>> :> <<0, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"new", "new">>
+/\ xdst = (<<1, 0>> :> {} @@ <<1, 1>> :> {} @@ <<2, 0>> :> {} @@ <<2, 1>> :> {})
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "free" @@
+  <<2, 2>> :> "free" @@
+  <<2, 3>> :> "free" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 2: <Arrive line 36, col 14 to line 37, col 90 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 0
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<0, 0>> @@
+  <<2, 2>> :> <<0, 0>> @@
+  <<2, 3>> :> <<0, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"queued", "new">>
+/\ xdst = (<<1, 0>> :> {} @@ <<1, 1>> :> {} @@ <<2, 0>> :> {} @@ <<2, 1>> :> {})
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "free" @@
+  <<2, 2>> :> "free" @@
+  <<2, 3>> :> "free" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 3: <Arrive line 36, col 14 to line 37, col 90 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 0
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<0, 0>> @@
+  <<2, 2>> :> <<0, 0>> @@
+  <<2, 3>> :> <<0, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"queued", "queued">>
+/\ xdst = (<<1, 0>> :> {} @@ <<1, 1>> :> {} @@ <<2, 0>> :> {} @@ <<2, 1>> :> {})
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "free" @@
+  <<2, 2>> :> "free" @@
+  <<2, 3>> :> "free" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 4: <Admit line 39, col 3 to line 46, col 51 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 0
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<1, 0>> @@
+  <<2, 2>> :> <<1, 0>> @@
+  <<2, 3>> :> <<1, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"reading", "queued">>
+/\ xdst = ( <<1, 0>> :> {<<2, 1>>, <<2, 2>>, <<2, 3>>} @@
+  <<1, 1>> :> {} @@
+  <<2, 0>> :> {} @@
+  <<2, 1>> :> {} )
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "priv" @@
+  <<2, 2>> :> "priv" @@
+  <<2, 3>> :> "priv" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "fly" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "posted" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<2, 0>>
+
+State 5: <Crash line 81, col 13 to line 83, col 64 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 1
+/\ alive = <<FALSE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<1, 0>> @@
+  <<2, 2>> :> <<1, 0>> @@
+  <<2, 3>> :> <<1, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"reading", "queued">>
+/\ xdst = ( <<1, 0>> :> {<<2, 1>>, <<2, 2>>, <<2, 3>>} @@
+  <<1, 1>> :> {} @@
+  <<2, 0>> :> {} @@
+  <<2, 1>> :> {} )
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "priv" @@
+  <<2, 2>> :> "priv" @@
+  <<2, 3>> :> "priv" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "fly" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "posted" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<2, 0>>
+
+State 6: <Expire line 74, col 3 to line 76, col 74 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 1
+/\ alive = <<FALSE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<1, 0>> @@
+  <<2, 2>> :> <<1, 0>> @@
+  <<2, 3>> :> <<1, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"reading", "failed">>
+/\ xdst = ( <<1, 0>> :> {<<2, 1>>, <<2, 2>>, <<2, 3>>} @@
+  <<1, 1>> :> {} @@
+  <<2, 0>> :> {} @@
+  <<2, 1>> :> {} )
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "priv" @@
+  <<2, 2>> :> "priv" @@
+  <<2, 3>> :> "priv" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "fly" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "posted" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<2, 0>>
+
+State 7: <Land line 49, col 3 to line 54, col 65 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 1
+/\ alive = <<FALSE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<1, 0>> @@
+  <<2, 2>> :> <<1, 0>> @@
+  <<2, 3>> :> <<1, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"reading", "failed">>
+/\ xdst = ( <<1, 0>> :> {<<2, 1>>, <<2, 2>>, <<2, 3>>} @@
+  <<1, 1>> :> {} @@
+  <<2, 0>> :> {} @@
+  <<2, 1>> :> {} )
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "priv" @@
+  <<2, 2>> :> "priv" @@
+  <<2, 3>> :> "priv" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "stop" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "posted" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<2, 0>>
+
+State 8: <Crash line 81, col 13 to line 83, col 64 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<1, 0>>
+/\ nf = 2
+/\ alive = <<FALSE, FALSE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<1, 0>> @@
+  <<2, 2>> :> <<1, 0>> @@
+  <<2, 3>> :> <<1, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"queued", "failed">>
+/\ xdst = ( <<1, 0>> :> {<<2, 1>>, <<2, 2>>, <<2, 3>>} @@
+  <<1, 1>> :> {} @@
+  <<2, 0>> :> {} @@
+  <<2, 1>> :> {} )
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "quar" @@
+  <<2, 2>> :> "quar" @@
+  <<2, 3>> :> "quar" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "stop" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "posted" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 9: <Return line 103, col 14 to line 103, col 35 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<1, 0>>
+/\ nf = 2
+/\ alive = <<FALSE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<1, 0>> @@
+  <<2, 2>> :> <<1, 0>> @@
+  <<2, 3>> :> <<1, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"queued", "failed">>
+/\ xdst = (<<1, 0>> :> {} @@ <<1, 1>> :> {} @@ <<2, 0>> :> {} @@ <<2, 1>> :> {})
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "quar" @@
+  <<2, 2>> :> "quar" @@
+  <<2, 3>> :> "quar" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 10: <Expire line 74, col 3 to line 76, col 74 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 2
+/\ alive = <<FALSE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<1, 0>> @@
+  <<2, 2>> :> <<1, 0>> @@
+  <<2, 3>> :> <<1, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"failed", "failed">>
+/\ xdst = (<<1, 0>> :> {} @@ <<1, 1>> :> {} @@ <<2, 0>> :> {} @@ <<2, 1>> :> {})
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "quar" @@
+  <<2, 2>> :> "quar" @@
+  <<2, 3>> :> "quar" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 11: <Return line 103, col 14 to line 103, col 35 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 2
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<1, 0>> @@
+  <<2, 2>> :> <<1, 0>> @@
+  <<2, 3>> :> <<1, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"failed", "failed">>
+/\ xdst = (<<1, 0>> :> {} @@ <<1, 1>> :> {} @@ <<2, 0>> :> {} @@ <<2, 1>> :> {})
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "quar" @@
+  <<2, 2>> :> "quar" @@
+  <<2, 3>> :> "quar" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 12: <GoQuiet line 104, col 12 to line 105, col 86 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 2
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<1, 0>> @@
+  <<2, 2>> :> <<1, 0>> @@
+  <<2, 3>> :> <<1, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = TRUE
+/\ req = <<"failed", "failed">>
+/\ xdst = (<<1, 0>> :> {} @@ <<1, 1>> :> {} @@ <<2, 0>> :> {} @@ <<2, 1>> :> {})
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "quar" @@
+  <<2, 2>> :> "quar" @@
+  <<2, 3>> :> "quar" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 13: Stuttering
+Finished checking temporal properties in 00s at 2026-12-29 22:10:30
+173465 states generated, 36236 distinct states found, 0 states left on queue.
+Finished in 20s at (2026-12-29 22:10:30)
+WALL 21.399 s

@@ -1,14 +1,28 @@
 \chapter{Literature Review}
-\label{chap:literature}
-
 \section{Related Works}
-DistServe introduced disaggregated prefill--decode serving to maximize goodput under latency targets \cite{distserve}, while Vidur demonstrated that combining operator latency profiles with cluster topology accurately estimates LLM serving performance without requiring large GPU runs \cite{vidur}. For protocol verification, Cirstea \etal showed how TLA+ trace validation constrains formal models with runtime logs to pinpoint the first state divergence \cite{trace}.
+DistServe evaluates disaggregated inference through goodput, the number of requests per unit time that meet latency targets \cite{distserve}. Vidur estimates serving performance using measured profiles of model operations \cite{vidur}. We will use timing profiles to estimate service costs and measure goodput during interruptions. Timing agreement alone cannot establish that a worker returned a block safely.
+
+Cirstea et al.\ describe how to check whether a TLA+ specification permits observations from a running program \cite{trace}. This is useful when a simulator and a model describe the same event at different levels of detail. Phantom-KV demonstrates deterministic testing and replay for KV-cache systems, including checks on resource retention after requests end \cite{phantom}. Our work uses replay to examine the capacity still available after intentional quarantine.
 
 \section{Existing Systems and Limitations}
-\begin{itemize}
-    \item \textbf{VeriServe:} Provides a public TLA+ specification (\texttt{PdCore.tla}), TLAPS safety proofs, and trace-validation tools distinguishing active, draining, and quarantined pages \cite{hao,veriserve}. However, its formal theorem is scoped to memory safety ($\square\,\mathit{Safety}$): liveness is excluded, request finality is runtime behaviour, and quarantined pages remain unavailable by design.
-    \item \textbf{vLLM NIXL Leases:} Highlights the operational cost of static timeouts (locking gigabytes of memory or evicting queued requests), while software lease expiry alone cannot confirm that an in-flight one-sided RDMA write has stopped \cite{lease}.
-    \item \textbf{Phantom-KV and LUMEN:} Phantom-KV checks stalled requests and leaked references via deterministic replay \cite{phantom}, and LUMEN coordinates fault redistribution \cite{lumen}. Neither characterizes the minimum recovery guarantees (\textsc{E1}--\textsc{E3}) needed to restore request-size-dependent admission capacity after quarantine.
-\end{itemize}
+VeriServe's \texttt{PdCore} theorem covers safety. Its runtime checks address finality. A separate proof shows that under unbounded delay, a local policy without reliable stop or revocation evidence cannot guarantee both isolation and eventual page reclamation when local observations are indistinguishable \cite{hao,veriserve}. We treat this result as a baseline. A service may still admit some request sizes while individual pages remain quarantined.
 
-Rather than rebuilding a verified safety engine or merely observing that quarantine lowers memory, our work focuses on characterizing sufficient recovery conditions and quantifying compatible reclamation policy trade-offs.
+In vLLM, a prefill worker may retain source blocks after a decoder disconnects, while a short timeout can penalise a decoder that is still queued \cite{lease}. This example motivates our timing experiments. Expiry of a source lease cannot by itself establish that an outstanding write to a destination page has stopped.
+
+Llumnix reduces memory fragmentation across LLM instances by migrating running requests \cite{llumnix}. We study capacity lost to transfers whose memory cannot yet be reclaimed safely.
+
+LUMEN studies recovery through checkpoint placement, redistribution of interrupted requests and restoration of capacity during model reload \cite{lumen}. Our narrower question concerns the evidence needed to reuse individual destination pages and the effect of their distribution on the next admission decision.
+
+\clearpage
+\section{Page Reclamation and Partial Service Recovery}
+\subsection{What the reference model already specifies}
+The recovery section of VeriServe's \texttt{PdCore.tla} defines eventual release of quarantined pages and eventual restoration of the physical pool. It also considers surviving workers and separates stop evidence, software release, owner recovery and fair eviction \cite{veriserve}. These temporal specifications go beyond the published safety theorem. Defining a property, checking a finite instance and proving it for all model sizes are separate achievements.
+
+Zhang et al.\ examine whether recovered state remains valid when a downstream component uses it \cite{consumer}. Cheong et al.\ analyse 67 KV-cache bugs and present KVGuard, a safety checker for serving systems \cite{guard}. These studies motivate a constraint on our experiments. A capacity increase counts as recovery only if the protocol preserves safe ownership. Our allocator probe does not validate tensor contents.
+
+\subsection{The question left for this study}
+To our knowledge, no published study compares waiting, connection reset and worker restart after stuck KV-cache transfers under explicit safety guarantees. The choice depends on how much capacity each action restores for the requests that are waiting.
+
+Suppose two workers initially have two usable blocks each. If one worker stays offline and the other retains both blocks, one two-block request can start. If both workers return with one usable block each, no two-block request can start. Both states support two one-block requests. The same total memory can therefore imply different levels of recovery for different workloads.
+
+We will investigate whether the protocol can reach such layouts and how long they persist. The key test is whether a subset of the modelled progress assumptions suffices for a specified admission target even when full page reclamation fails. We will also measure how much waiting or repeated computation each eligible policy incurs. A full liveness proof of the upstream model lies outside this project.

@@ -1,29 +1,27 @@
 \chapter{Introduction}
-\label{chap:intro}
-
 \section{Background}
-Large language model (LLM) inference consists of \emph{prefill} (parallel prompt processing) and \emph{decode} (sequential token generation), linked by a key--value (KV) cache. Disaggregated serving places prefill and decode on separate worker pools to improve goodput \cite{distserve}, requiring safe coordination when transferring KV-cache blocks between workers.
+A large language model processes a prompt during \emph{prefill} and generates the response one token at a time during \emph{decode}. The key--value (KV) cache stores intermediate results that the model can reuse at each step. DistServe showed that assigning these stages to separate workers can increase the number of requests served within latency targets \cite{distserve}. The workers must then coordinate the transfer and reuse of cache memory.
 
 \section{Motivation}
-When a client cancels or disconnects mid-transfer, a one-sided remote direct memory access (RDMA) write may still be in flight. Reusing the destination block too soon risks corrupting new requests, so VeriServe quarantines uncertain blocks \cite{hao,veriserve}. In practice, vLLM's NIXL timeout design shows this trade-off directly: long timeouts lock gigabytes of cache for minutes after disconnects, whereas short timeouts evict legitimate queued work \cite{lease}.
+In a published vLLM incident, one stalled connection repeatedly left cache blocks unavailable on a decode worker. The reported stranded share reached 95.3\%, leaving room only for small requests \cite{incident}. A related report describes a decode-side read that remained outstanding after cancellation \cite{abort}. These reports motivate the study. They do not establish how frequently the failure occurs.
+
+In a pull transfer the decode worker reads remote data into local memory. A late completion can therefore write into a block that the allocator has already reassigned. VeriServe isolates pages when a transfer remains uncertain \cite{hao,veriserve}. The operator must decide how long to wait before taking more disruptive action.
 
 \section{Problem Statement}
-Cluster-wide free memory does not guarantee admissibility: if two decode workers each have two blocks and one block per worker is quarantined, 50\% of memory remains free, memory safety holds, and all prior requests have terminated, yet zero new two-block requests can be admitted. We investigate under which recovery assumptions a memory-safe disaggregated inference protocol can guarantee eventual restoration of usable serving capacity.
+Suppose two decode workers each have four free blocks. A request that needs six blocks on one worker must wait, even though eight blocks are free. With six blocks on the first worker and two on the second, the same request can start immediately.
 
+Quarantine reduces the supply of usable blocks. Fragmentation limits how that supply can be used. A record showing that every page is accounted for and every request has ended cannot tell us whether the next request will fit. We will compare the cost of waiting with the disruption caused by resetting one connection or restarting the entire worker.
+\clearpage
 \section{Project Scope}
 \subsection{Capabilities}
-\begin{itemize}
-    \item Extend VeriServe's public \texttt{PdCore.tla} specification with explicit recovery environments (\textsc{E1}--\textsc{E3}) and temporal recovery properties checked in TLC.
-    \item Build a focused deterministic Go simulator modelling admission, prefill, KV transfer, decode, faults, cancellations, and compatible reclamation policies.
-    \item Validate execution traces against the extended TLA+ model and documented VeriServe/vLLM failure scenarios, with a lightweight timeline replay view.
-\end{itemize}
+We will study the destination pages used by a decode worker during a cache transfer. The model follows a request through allocation, transfer, cancellation or completion, and release or quarantine. The simulator will represent a router, a prefill worker and a pool of decode workers. Its event schedule will include client cancellations, delayed completion notices, communication outages and worker interruptions.
+
+A replay view will show which request owns a block, whether a write can still reach it and why the allocator cannot reuse it. A probe will attempt to admit requests of a specified size on a copy of the recorded state.
 
 \subsection{Limitations}
-\begin{itemize}
-    \item Excludes a full LLM engine, GPU kernels, text generation, low-level RDMA emulation, generic simulation frameworks, and multi-framework backends; compute uses calibrated timing profiles.
-    \item Excludes shared cached prefixes and multi-worker split requests; out-of-memory exits are modelled as worker failures.
-    \item TLC checks finite configurations under stated fairness assumptions; small counterexamples refute universal claims, but bounded checks do not prove arbitrary-scale correctness.
-\end{itemize}
+Each request must fit on one decode worker. The initial model excludes shared prefixes, tensor computation, detailed network timing and the internals of remote direct memory access (RDMA) devices. A trusted isolation mechanism, where available, is an explicit assumption. We will neither implement that mechanism nor certify a physical device.
+
+TLC results apply to the bounded model and its assumptions. Trace checks cover recorded observations. Neither establishes the correctness of a production serving engine. Performance estimates will depend on the available calibration data.
 
 \section{Project Applications}
-The replay tool helps serving-system engineers diagnose post-failure admission stalls, enables researchers to compare transfer-stop confirmation against worker isolation or restart costs, and provides a clear educational case distinguishing memory safety and request termination from service recovery.
+A developer could replay a cancellation to see whether the next request waited for an acknowledgement, for a worker to return, or for enough blocks to become available on one worker. A researcher could use the same schedule to estimate how much a reliable completion signal would reduce that delay. In a distributed systems laboratory, the replay can demonstrate how a service can end every outstanding request and still fail to serve the next user.

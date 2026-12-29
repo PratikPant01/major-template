@@ -27,4 +27,4 @@ distclean: clean
 	rm -f $(PDF)
 
 zip:
-	zip -r -q IOE_Draft_Proposal_LaTeX_v3.zip main.tex vars.tex thapathaliece.cls references.bib README.md Makefile src/
+	zip -r -q IOE_Draft_Proposal_LaTeX_v3.zip main.tex preamble.tex vars.tex thapathaliece.cls references.bib README.md Makefile src/

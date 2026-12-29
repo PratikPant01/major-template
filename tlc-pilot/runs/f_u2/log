@@ -1,0 +1,241 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 24 and seed 6462631536605920563 with 4 workers on 16 cores with 2222MB heap and 64MB offheap memory [pid: 1475451] (Linux 7.4.0-6-cachyos amd64, Arch Linux 17.0.21.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /var/tmp/agent/kvtlc/m/r/f_u2/Reclaim.tla
+Parsing file /tmp/Integers.tla
+Parsing file /tmp/FiniteSets.tla
+Parsing file /tmp/Naturals.tla
+Parsing file /tmp/Sequences.tla
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module Reclaim
+Starting... (2026-12-29 22:10:06)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-29 22:10:07.
+Error: Invariant SafeOwnership is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 0
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<0, 0>> @@
+  <<2, 2>> :> <<0, 0>> @@
+  <<2, 3>> :> <<0, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"new", "new">>
+/\ xdst = (<<1, 0>> :> {} @@ <<1, 1>> :> {} @@ <<2, 0>> :> {} @@ <<2, 1>> :> {})
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "free" @@
+  <<2, 2>> :> "free" @@
+  <<2, 3>> :> "free" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 2: <Stall line 77, col 13 to line 78, col 84 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 1
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"stalled", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<0, 0>> @@
+  <<2, 2>> :> <<0, 0>> @@
+  <<2, 3>> :> <<0, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"new", "new">>
+/\ xdst = (<<1, 0>> :> {} @@ <<1, 1>> :> {} @@ <<2, 0>> :> {} @@ <<2, 1>> :> {})
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "free" @@
+  <<2, 2>> :> "free" @@
+  <<2, 3>> :> "free" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 3: <Arrive line 36, col 14 to line 37, col 90 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 1
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"stalled", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<0, 0>> @@
+  <<2, 2>> :> <<0, 0>> @@
+  <<2, 3>> :> <<0, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"queued", "new">>
+/\ xdst = (<<1, 0>> :> {} @@ <<1, 1>> :> {} @@ <<2, 0>> :> {} @@ <<2, 1>> :> {})
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "free" @@
+  <<2, 2>> :> "free" @@
+  <<2, 3>> :> "free" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "none" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 4: <Admit line 39, col 3 to line 46, col 51 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 1
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"stalled", "up">>
+/\ own = ( <<1, 1>> :> <<1, 0>> @@
+  <<1, 2>> :> <<1, 0>> @@
+  <<1, 3>> :> <<1, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<0, 0>> @@
+  <<2, 2>> :> <<0, 0>> @@
+  <<2, 3>> :> <<0, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"reading", "new">>
+/\ xdst = ( <<1, 0>> :> {<<1, 1>>, <<1, 2>>, <<1, 3>>} @@
+  <<1, 1>> :> {} @@
+  <<2, 0>> :> {} @@
+  <<2, 1>> :> {} )
+/\ pst = ( <<1, 1>> :> "priv" @@
+  <<1, 2>> :> "priv" @@
+  <<1, 3>> :> "priv" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "free" @@
+  <<2, 2>> :> "free" @@
+  <<2, 3>> :> "free" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "fly" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "posted" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<1, 0>>
+
+State 5: <Cancel line 69, col 3 to line 72, col 56 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 2
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"stalled", "up">>
+/\ own = ( <<1, 1>> :> <<1, 0>> @@
+  <<1, 2>> :> <<1, 0>> @@
+  <<1, 3>> :> <<1, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<0, 0>> @@
+  <<2, 2>> :> <<0, 0>> @@
+  <<2, 3>> :> <<0, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"cancelled", "new">>
+/\ xdst = ( <<1, 0>> :> {<<1, 1>>, <<1, 2>>, <<1, 3>>} @@
+  <<1, 1>> :> {} @@
+  <<2, 0>> :> {} @@
+  <<2, 1>> :> {} )
+/\ pst = ( <<1, 1>> :> "quar" @@
+  <<1, 2>> :> "quar" @@
+  <<1, 3>> :> "quar" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "free" @@
+  <<2, 2>> :> "free" @@
+  <<2, 3>> :> "free" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "fly" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "posted" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+State 6: <Reset line 93, col 3 to line 96, col 40 of module Reclaim>
+/\ bad = FALSE
+/\ att = <<0, 0>>
+/\ nf = 2
+/\ alive = <<TRUE, TRUE>>
+/\ conn = <<"up", "up">>
+/\ own = ( <<1, 1>> :> <<0, 0>> @@
+  <<1, 2>> :> <<0, 0>> @@
+  <<1, 3>> :> <<0, 0>> @@
+  <<1, 4>> :> <<0, 0>> @@
+  <<2, 1>> :> <<0, 0>> @@
+  <<2, 2>> :> <<0, 0>> @@
+  <<2, 3>> :> <<0, 0>> @@
+  <<2, 4>> :> <<0, 0>> )
+/\ quiet = FALSE
+/\ req = <<"cancelled", "new">>
+/\ xdst = ( <<1, 0>> :> {<<1, 1>>, <<1, 2>>, <<1, 3>>} @@
+  <<1, 1>> :> {} @@
+  <<2, 0>> :> {} @@
+  <<2, 1>> :> {} )
+/\ pst = ( <<1, 1>> :> "free" @@
+  <<1, 2>> :> "free" @@
+  <<1, 3>> :> "free" @@
+  <<1, 4>> :> "free" @@
+  <<2, 1>> :> "free" @@
+  <<2, 2>> :> "free" @@
+  <<2, 3>> :> "free" @@
+  <<2, 4>> :> "free" )
+/\ hw = ( <<1, 0>> :> "fly" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ iv = ( <<1, 0>> :> "lost" @@
+  <<1, 1>> :> "none" @@
+  <<2, 0>> :> "none" @@
+  <<2, 1>> :> "none" )
+/\ wk = <<0, 0>>
+
+1082 states generated, 533 distinct states found, 350 states left on queue.
+The depth of the complete state graph search is 6.
+The average outdegree of the complete state graph is 3 (minimum is 0, the maximum 9 and the 95th percentile is 7).
+Finished in 04s at (2026-12-29 22:10:07)
+WALL 5.2498 s

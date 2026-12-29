@@ -1,15 +1,21 @@
 \chapter{Expected Outcomes}
-\label{chap:outcomes}
+\section{Research Outputs}
+The main deliverable will be a recovery decision rule. For each operating condition it will identify the eligible actions, the evidence required for safe reuse and the measured cost of each choice. A supporting matrix will record bounded safety, termination and capacity verdicts, including inconclusive cases. We will report whether the preferred action changes across the tested range.
 
-\section{Project Deliverables}
-Reusing VeriServe's \texttt{PdCore.tla} baseline rather than rebuilding a full serving stack, the project will deliver:
-\begin{itemize}
-    \item \textbf{Extended TLA+ specification and TLC suite:} Formalization of \textsc{E1}--\textsc{E3} recovery transitions, safety/termination checks, and capacity-recovery counterexamples with documented bounds.
-    \item \textbf{Deterministic Go simulator and experiment bundle:} Reproducible fault schedules, compatible reclamation policies, trace-validation scripts, and reference-validated comparisons.
-    \item \textbf{Diagnostic replay viewer:} Lightweight timeline visualization of block ownership, quarantine states, and recovery trajectories.
-\end{itemize}
+\section{Demonstration}
+Consider two workers with four blocks each. Table~\ref{tab:demo} illustrates what the viewer should display for requests that require four blocks on one worker. These are calculated examples. The model must establish which states are reachable.
 
-Work is divided cleanly across three members: Member~1 leads TLA+ modelling and TLC verification; Member~2 builds the deterministic Go simulator and reclamation policies; and Member~3 leads reference validation, matched-schedule experiments, and replay visualization.
+\begin{table}[H]\centering
+\caption{Illustrative admission probe for four-block requests}\label{tab:demo}
+\begin{tabularx}{\linewidth}{@{}Xccc@{}}\toprule
+\textbf{State} & \textbf{A free} & \textbf{B free} & \(\boldsymbol{A_4}\)\\\midrule
+Healthy workers & 4 & 4 & 2\\
+One block isolated on A & 3 & 4 & 1\\
+One isolated on each worker & 3 & 3 & 0\\
+Safe release of one block on A & 4 & 3 & 1\\\bottomrule
+\end{tabularx}
+\end{table}
+The presenter will pause after the third row and attempt a new admission. Six blocks remain free. Two three-block requests can start, yet one four-block request cannot. The replay will show what evidence permits the fourth row. A temporary loss of capacity alone cannot disprove eventual recovery. For that conclusion we would need a fair execution that stays below target after recovery becomes eligible.
 
-\section{Evaluation Plan}
-We will first verify whether \textsc{E1} admits an infinite suffix with $R_b(t) < \theta$ while safety and termination hold, then check restoration under \textsc{E2} and \textsc{E3}. In simulation, we will run 10 pilot and 30 main matched schedules per condition, reporting recovery latency, admission capacity $A_b(t)$, recomputed tokens, goodput (with 95\% bootstrap intervals), non-recovery rates, and TLC model bounds.
+\section{Deliverables and Schedule}
+In month one, three members will start the TLA+ model, Go simulator and vLLM reproduction in parallel. The first-semester milestone is one reference case, a bounded verdict and a preliminary cost comparison. Semester two covers held-out evaluation and release of the replay tools. An adaptive controller is optional only if a crossover appears. Rerouting is a separate extension.
