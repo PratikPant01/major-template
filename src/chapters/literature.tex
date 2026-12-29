@@ -11,7 +11,25 @@ In vLLM, a prefill worker may retain source blocks after a decoder disconnects, 
 
 Llumnix reduces memory fragmentation across LLM instances by migrating running requests \cite{llumnix}. We study capacity lost to transfers whose memory cannot yet be reclaimed safely.
 
-LUMEN studies recovery through checkpoint placement, redistribution of interrupted requests and restoration of capacity during model reload \cite{lumen}. Our narrower question concerns the evidence needed to reuse individual destination pages and the effect of their distribution on the next admission decision.
+\clearpage
+\section{Fault-Tolerant Serving and Recovery of Lost KV Cache}
+A worker failure destroys the KV cache in its GPU memory, and rebuilding that cache by repeating prefill is slow. Several systems reduce this cost, as Table~\ref{tab:fault} summarises.
+
+D\'ej\`aVu streams each worker's KV cache to a peer, so generation can resume from the latest replicated step. In its test, one failure raised the latency of the affected microbatches by a factor of 1.24, compared with 1.91 without replication \cite{dejavu}. FailSafe keeps a tensor-parallel group running after GPU failures. It rebalances work across the remaining GPUs and backs up KV cache to host memory. Restoring that backup was 41.5 times faster than recomputing the cache \cite{failsafe}. GhostServe stores erasure-coded parity in host memory instead of a full copy, and reports recovery latency up to 2.1 times lower than existing methods \cite{ghostserve}. LUMEN coordinates checkpoint placement, redistribution of interrupted requests and restoration of capacity during model reload \cite{lumen}.
+
+\begin{table}[H]\centering
+\caption{Fault-tolerant LLM serving systems compared with this study}\label{tab:fault}
+\begin{tabularx}{\linewidth}{@{}p{2.3cm}p{3.9cm}X@{}}\toprule
+\textbf{Work} & \textbf{Failure studied} & \textbf{Recovery method}\\\midrule
+D\'ej\`aVu & Failed pipeline stage & Copy of the KV cache on a peer worker\\
+FailSafe & Failed GPU in a tensor-parallel group & Host-memory backup and rebalancing\\
+GhostServe & Failed GPU & Parity in host memory with partial recomputation\\
+LUMEN & Failed serving worker & Checkpoints and request redistribution\\
+This study & Stalled transfer to a decode worker & Safe reuse of the destination blocks by waiting, reset or restart\\\bottomrule
+\end{tabularx}
+\end{table}
+
+These systems restore cache contents that were lost. We study the opposite condition, in which the memory survives but cannot yet be reused because an old write may still reach it. A backup does not show that such a write has stopped. The approaches are complementary: a backup can lower the cost of a reset or restart, and our work addresses when the affected blocks may be used again. We therefore include cheaper cache restoration in the cost analysis.
 
 \clearpage
 \section{Page Reclamation and Partial Service Recovery}

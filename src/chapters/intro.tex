@@ -5,7 +5,7 @@ A large language model processes a prompt during \emph{prefill} and generates th
 \section{Motivation}
 In a published vLLM incident, one stalled connection repeatedly left cache blocks unavailable on a decode worker. The reported stranded share reached 95.3\%, leaving room only for small requests \cite{incident}. A related report describes a decode-side read that remained outstanding after cancellation \cite{abort}. These reports motivate the study. They do not establish how frequently the failure occurs.
 
-In a pull transfer the decode worker reads remote data into local memory. A late completion can therefore write into a block that the allocator has already reassigned. VeriServe isolates pages when a transfer remains uncertain \cite{hao,veriserve}. The operator must decide how long to wait before taking more disruptive action.
+In a pull transfer the decode worker reads remote data into local memory. A late completion can therefore write into a block that the allocator has already reassigned. VeriServe isolates pages when a transfer remains uncertain \cite{hao,veriserve}. The operator must decide how long to wait before taking more disruptive action. Recent fault-tolerant systems restore KV cache that a failure has destroyed \cite{dejavu,failsafe,ghostserve}. Here the memory still exists, but reusing it may be unsafe.
 
 \section{Problem Statement}
 Suppose two decode workers each have four free blocks. A request that needs six blocks on one worker must wait, even though eight blocks are free. With six blocks on the first worker and two on the second, the same request can start immediately.

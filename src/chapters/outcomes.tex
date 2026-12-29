@@ -17,5 +17,22 @@ Safe release of one block on A & 4 & 3 & 1\\\bottomrule
 \end{table}
 The presenter will pause after the third row and attempt a new admission. Six blocks remain free. Two three-block requests can start, yet one four-block request cannot. The replay will show what evidence permits the fourth row. A temporary loss of capacity alone cannot disprove eventual recovery. For that conclusion we would need a fair execution that stays below target after recovery becomes eligible.
 
-\section{Deliverables and Schedule}
-In month one, three members will start the TLA+ model, Go simulator and vLLM reproduction in parallel. The first-semester milestone is one reference case, a bounded verdict and a preliminary cost comparison. Semester two covers held-out evaluation and release of the replay tools. An adaptive controller is optional only if a crossover appears. Rerouting is a separate extension.
+\clearpage
+\section{Deliverables, Work Division and Schedule}
+The project will deliver:
+\begin{itemize}
+\item the adapted TLA+ specification, its TLC configurations and the recorded verdicts, including counterexamples;
+\item the Go simulator with the three recovery actions, matched fault schedules, trace-mapping script and analysis scripts; and
+\item a replay viewer that shows block ownership, quarantine and the next admission decision.
+\end{itemize}
+Table~\ref{tab:work} gives the lead for each part. Every member will review the other two parts.
+\begin{table}[H]\centering
+\caption{Division of work}\label{tab:work}
+\begin{tabularx}{\linewidth}{@{}p{2.4cm}X@{}}\toprule
+\textbf{Lead} & \textbf{Responsibility}\\\midrule
+Member 1 & TLA+ specification, TLC checks and failure controls in the model.\\
+Member 2 & Go simulator, recovery actions and trace recording.\\
+Member 3 & vLLM reproduction, trace validation, experiments and replay viewer.\\\bottomrule
+\end{tabularx}
+\end{table}
+In month one, the three members will start the TLA+ model, Go simulator and vLLM reproduction in parallel. The first-semester milestone is one reference case, a bounded verdict and a preliminary cost comparison. Semester two covers held-out evaluation and release of the replay tools. An adaptive controller is optional only if a crossover appears. Rerouting is a separate extension.

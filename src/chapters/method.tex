@@ -72,9 +72,19 @@ Restart worker & Require isolation of the old memory or verified revocation of a
 \end{table}
 
 \subsection{Comparisons under equal guarantees}
-We will first model an environment without a trusted connection barrier. A worker restart is eligible only if it meets the isolation condition in Table~\ref{tab:env}. If no intervention can establish safe reuse, the blocks remain quarantined. The decision rule must be able to report that the capacity target is unattainable under the tested conditions.
+Table~\ref{tab:envs} names the three environments. They differ only in what the system guarantees about an old write.
+\begin{table}[H]\centering
+\caption{Recovery environments and the evidence they provide}\label{tab:envs}
+\begin{tabularx}{\linewidth}{@{}p{1.2cm}Xp{5.2cm}@{}}\toprule
+\textbf{Name} & \textbf{Guarantee} & \textbf{Safe release of blocks}\\\midrule
+E1 & No guarantee that a stalled write will ever stop or complete & Only after an observed completion\\
+E2 & Completion or stop evidence eventually arrives & After waiting for that evidence\\
+E3 & A trusted barrier stops old writes on reset or restart & After the barrier, or after completion\\\bottomrule
+\end{tabularx}
+\end{table}
+We will first model E1 and E2, which have no trusted barrier. If no intervention can establish safe reuse, the blocks remain quarantined. The decision rule must be able to report that the capacity target is unattainable under the tested conditions.
 
-We will then add a hypothetical barrier and evaluate all eligible actions under the same guarantees. We do not assume that a deployed NIXL reset supplies this capability. The difference between the best achievable goodput with and without this option estimates its potential value under the model.
+We will then add the hypothetical barrier of E3 and evaluate all eligible actions under the same guarantees. We do not assume that a deployed NIXL reset supplies this capability. The difference between the best achievable goodput with and without this option estimates its potential value under the model.
 
 \clearpage
 \subsection{Intentional failure controls}
@@ -83,11 +93,11 @@ We will deliberately run policies in environments that do not provide the guaran
 \caption{Policy and environment mismatches used as controls}\label{tab:control}
 \begin{tabularx}{\linewidth}{@{}Xp{4.6cm}p{2.6cm}@{}}\toprule
 \textbf{Policy} & \textbf{Environment} & \textbf{Expected}\\\midrule
-Release blocks after a timeout & Old write may still arrive & Violation\\
-Reset, then release blocks & Reset does not stop old writes & Violation\\
-Restart, then release blocks & Restart does not stop old writes & Violation\\
-Reset, but keep blocks quarantined & Reset does not stop old writes & Safe, capacity lost\\
-Restart, but keep blocks quarantined & Restart does not stop old writes & Safe, capacity lost\\\bottomrule
+Release blocks after a timeout & E1: old write may still arrive & Violation\\
+Reset for E3, then release blocks & E1: reset is not a barrier & Violation\\
+Restart for E3, then release blocks & E1: restart is not a barrier & Violation\\
+Reset, but keep blocks quarantined & E1: reset is not a barrier & Safe, capacity lost\\
+Restart, but keep blocks quarantined & E1: restart is not a barrier & Safe, capacity lost\\\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -188,9 +198,9 @@ During the pilot we will compare early and delayed intervention after the first 
 \clearpage
 \section{Cost and Decision Analysis}
 \subsection{Matched experimental design}
-The main comparison assumes the barriers required for all three actions. We will vary three request mixes dominated by small, three-block or four-block requests, four fault durations including a no-fault control, and three arrival intensities. The pilot will establish the numerical values and latency targets before the main study.
+The main comparison assumes the barriers required for all three actions. We will vary three request mixes dominated by small, three-block or four-block requests, four fault durations including a no-fault control, and three arrival intensities. A simulation pilot with 10 schedules per condition, separate from the 30 main schedules, will establish the numerical values and latency targets before the main study.
 
-We will assign separate baseline downtime estimates to connection reset and worker restart. Three paired cost profiles will scale those durations by \(0.5\), \(1\) and \(2\). Waiting incurs no reset charge. A smaller sensitivity study will vary the two costs independently to check whether their ratio drives the result.
+We will assign separate baseline downtime estimates to connection reset and worker restart. Three paired cost profiles will scale those durations by \(0.5\), \(1\) and \(2\). Waiting incurs no reset charge. A smaller sensitivity study will vary the two costs independently to check whether their ratio drives the result. By default, interrupted requests recompute their KV cache. The sensitivity study will also include a lower recomputation cost to represent systems that restore the cache from a replica, backup or parity data \cite{dejavu,failsafe,ghostserve}.
 
 For one fixed trigger per intervention, the planned grid has
 \[
