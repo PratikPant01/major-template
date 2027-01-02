@@ -1,88 +1,119 @@
-\begin{tikzpicture}[x=1.08cm,y=0.66cm,>=stealth]
-  % Subtle semester background bands
-  \fill[black!3] (0,0.4) rectangle (4,8.9);
-  \fill[black!7] (4,0.4) rectangle (8,8.9);
+\definecolor{cPersonA}{HTML}{1E3A8A}
+\definecolor{cPersonB}{HTML}{0F766E}
+\definecolor{cPersonC}{HTML}{B45309}
+\definecolor{cJoint}{HTML}{334155}
+\definecolor{cHeader}{HTML}{F1F5F9}
+\definecolor{cStripe}{HTML}{F8FAFC}
+\definecolor{cBorder}{HTML}{CBD5E1}
+\begin{tikzpicture}[x=1cm, y=0.74cm, font=\sffamily]
+  % Coordinate system:
+  % Task column:  x = -5.45 ..  0.00 (width 5.45 cm)
+  % Months M1-M8: x =  0.00 ..  8.80 (each month = 1.10 cm)
+  % Rows: header (9.0..10.65), 8 tasks (1.0..9.0), milestones row (0.0..1.0)
 
-  % Semester header bar
-  \draw[black!40,thin] (0,8.9) -- (8,8.9);
-  \draw[black!40,thin] (0,9.75) -- (8,9.75);
-  \node[font=\footnotesize\bfseries] at (2,9.32) {Semester 1 (Months 1--4)};
-  \node[font=\footnotesize\bfseries] at (6,9.32) {Semester 2 (Months 5--8)};
+  % Header background
+  \fill[cHeader] (-5.45, 9.0) rectangle (8.80, 10.65);
 
-  % Vertical month grid lines & labels
-  \foreach \m in {0,1,...,8} {
-    \draw[black!20,thin] (\m,0.4) -- (\m,8.9);
+  % Zebra row shading across task rows
+  \foreach \r in {8,6,4,2} {
+    \fill[cStripe] (-5.45, \r-1) rectangle (8.80, \r);
   }
-  \draw[black!55,semithick,dashed] (4,0.4) -- (4,9.75);
-  \foreach \m/\lbl in {0.5/M1,1.5/M2,2.5/M3,3.5/M4,4.5/M5,5.5/M6,6.5/M7,7.5/M8} {
-    \node[font=\scriptsize\bfseries,black!75] at (\m,8.55) {\lbl};
+  % Soft clean band for Milestones row (no vertical month lines inside)
+  \fill[cHeader!65] (-5.45, 0.0) rectangle (8.80, 1.0);
+
+  % Horizontal grid lines
+  \foreach \y in {1,2,3,4,5,6,7,8,9} {
+    \draw[cBorder, thin] (-5.45, \y) -- (8.80, \y);
   }
-  \draw[black!40,thin] (0,8.25) -- (8,8.25);
+  \draw[black!55, semithick] (-5.45, 9.0) -- (8.80, 9.0);
+  \draw[black!55, semithick] (-5.45, 10.65) -- (8.80, 10.65);
+  \draw[black!45, thin]      (-5.45, 1.0) -- (8.80, 1.0);
+  \draw[black!55, semithick] (-5.45, 0.0) -- (8.80, 0.0);
+  \draw[cBorder, thin]       ( 0.00, 9.82) -- (8.80, 9.82);
 
-  % Colors (print-friendly restrained palette)
-  \definecolor{cAll}{HTML}{334155}
-  \definecolor{cSitish}{HTML}{1E3A8A}
-  \definecolor{cSrijal}{HTML}{0F766E}
-  \definecolor{cPratik}{HTML}{B45309}
+  % Vertical outer & column borders
+  \draw[black!55, semithick] (-5.45, 0.0) -- (-5.45, 10.65);
+  \draw[black!55, semithick] ( 0.00, 0.0) -- ( 0.00, 10.65);
+  \draw[black!55, semithick] ( 8.80, 0.0) -- ( 8.80, 10.65);
 
-  % Horizontal row separators
-  \foreach \y in {1,2,...,7} {
-    \draw[black!10,thin] (-5.3,\y+0.42) -- (8,\y+0.42);
+  % Month grid lines (only across task rows y = 1.0 .. 9.82, NOT cluttering milestones)
+  \foreach \m in {1,2,3,5,6,7} {
+    \draw[cBorder!85, thin] (\m*1.10, 1.0) -- (\m*1.10, 9.82);
+  }
+  % Semester divider (end of M4 = x = 4.40)
+  \draw[black!55, dashed, semithick] (4.40, 1.0) -- (4.40, 10.65);
+
+  % Column headers
+  \node[anchor=west, font=\footnotesize\bfseries] at (-5.25, 9.82) {Work Package / Task};
+  \node[font=\footnotesize\bfseries] at (2.20, 10.23) {Semester 1 (Months 1--4)};
+  \node[font=\footnotesize\bfseries] at (6.60, 10.23) {Semester 2 (Months 5--8)};
+  \foreach \m in {1,...,8} {
+    \node[font=\scriptsize\bfseries, text=black!80] at (\m*1.10 - 0.55, 9.40) {M\m};
   }
 
-  % Task rows: y=8 down to y=1
-  % Row 1 (y=7.7)
-  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,7.7) {1.\ VeriServe baseline \& trace schema};
-  \fill[cAll,rounded corners=1.5pt] (0.05,7.45) rectangle (1.15,7.95);
+  % Task 1: M1 (All)
+  \node[anchor=west, font=\scriptsize] at (-5.25, 8.50) {1. VeriServe baseline \& trace schema};
+  \fill[cJoint, rounded corners=2pt] (0.08, 8.20) rectangle (1.28, 8.80);
+  \node[font=\tiny\bfseries, text=white] at (0.68, 8.50) {1.0 mo};
 
-  % Row 2 (y=6.8)
-  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,6.8) {2.\ Adapt \texttt{PdCore.tla} \& fairness rules};
-  \fill[cSitish,rounded corners=1.5pt] (0.55,6.55) rectangle (2.65,7.05);
+  % Task 2: M1.5 -> M3.5 (Person A)
+  \node[anchor=west, font=\scriptsize] at (-5.25, 7.50) {2. Adapt \texttt{PdCore.tla} \& fairness rules};
+  \fill[cPersonA, rounded corners=2pt] (0.65, 7.20) rectangle (3.15, 7.80);
+  \node[font=\tiny\bfseries, text=white] at (1.90, 7.50) {2.3 mo};
 
-  % Row 3 (y=5.9)
-  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,5.9) {3.\ TLC checks, controls \& witnesses};
-  \fill[cSitish,rounded corners=1.5pt] (2.05,5.65) rectangle (4.00,6.15);
+  % Task 3: M3.0 -> M4.8 (Person A)
+  \node[anchor=west, font=\scriptsize] at (-5.25, 6.50) {3. TLC checks, controls \& witnesses};
+  \fill[cPersonA, rounded corners=2pt] (2.25, 6.20) rectangle (4.32, 6.80);
+  \node[font=\tiny\bfseries, text=white] at (3.28, 6.50) {2.0 mo};
 
-  % Row 4 (y=5.0)
-  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,5.0) {4.\ Go simulator \& recovery actions};
-  \fill[cSrijal,rounded corners=1.5pt] (1.15,4.75) rectangle (3.65,5.25);
+  % Task 4: M1.8 -> M4.5 (Person B)
+  \node[anchor=west, font=\scriptsize] at (-5.25, 5.50) {4. Go simulator \& recovery actions};
+  \fill[cPersonB, rounded corners=2pt] (1.15, 5.20) rectangle (4.10, 5.80);
+  \node[font=\tiny\bfseries, text=white] at (2.62, 5.50) {2.7 mo};
 
-  % Row 5 (y=4.1)
-  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,4.1) {5.\ vLLM \#59971 \& trace validation};
-  \fill[cPratik,rounded corners=1.5pt] (2.65,3.85) rectangle (4.45,4.35);
+  % Task 5: M3.2 -> M5.2 (Person C)
+  \node[anchor=west, font=\scriptsize] at (-5.25, 4.50) {5. vLLM \#59971 \& trace validation};
+  \fill[cPersonC, rounded corners=2pt] (2.75, 4.20) rectangle (4.95, 4.80);
+  \node[font=\tiny\bfseries, text=white] at (3.85, 4.50) {2.0 mo};
 
-  % Row 6 (y=3.2)
-  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,3.2) {6.\ Pilot \& 1,440-run matched grid};
-  \fill[cPratik,rounded corners=1.5pt] (4.35,2.95) rectangle (6.55,3.45);
+  % Task 6: M5.0 -> M7.0 (Person C)
+  \node[anchor=west, font=\scriptsize] at (-5.25, 3.50) {6. Pilot \& 1,440-run matched grid};
+  \fill[cPersonC, rounded corners=2pt] (4.55, 3.20) rectangle (7.05, 3.80);
+  \node[font=\tiny\bfseries, text=white] at (5.80, 3.50) {2.3 mo};
 
-  % Row 7 (y=2.3)
-  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,2.3) {7.\ Decision rule \& held-out check};
-  \fill[cAll,rounded corners=1.5pt] (6.05,2.05) rectangle (7.45,2.55);
+  % Task 7: M6.5 -> M8.0 (All)
+  \node[anchor=west, font=\scriptsize] at (-5.25, 2.50) {7. Decision rule \& held-out check};
+  \fill[cJoint, rounded corners=2pt] (6.20, 2.20) rectangle (8.05, 2.80);
+  \node[font=\tiny\bfseries, text=white] at (7.12, 2.50) {1.7 mo};
 
-  % Row 8 (y=1.4)
-  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,1.4) {8.\ Replay viewer \& final report};
-  \fill[cAll,rounded corners=1.5pt] (6.75,1.15) rectangle (7.95,1.65);
+  % Task 8: M7.2 -> M8.8 (All)
+  \node[anchor=west, font=\scriptsize] at (-5.25, 1.50) {8. Replay viewer \& final report};
+  \fill[cJoint, rounded corners=2pt] (7.15, 1.20) rectangle (8.72, 1.80);
+  \node[font=\tiny\bfseries, text=white] at (7.93, 1.50) {1.5 mo};
 
-  % Milestone diamonds (pure TikZ polygons, cleanly spaced labels)
-  \filldraw[draw=black,fill=white,line width=0.9pt] (4.0,0.92) -- (4.14,0.75) -- (4.0,0.58) -- (3.86,0.75) -- cycle;
-  \node[anchor=east,font=\scriptsize\bfseries] at (3.78,0.75) {Mid-Term Demo};
+  % Dedicated clean Milestones strip (y = 0.0..1.0)
+  \node[anchor=west, font=\scriptsize\bfseries] at (-5.25, 0.50) {Key Project Milestones};
 
-  \filldraw[draw=black,fill=black,line width=0.9pt] (7.86,0.92) -- (8.00,0.75) -- (7.86,0.58) -- (7.72,0.75) -- cycle;
-  \node[anchor=east,font=\scriptsize\bfseries] at (7.64,0.75) {Final Defense};
+  % Clean milestone diamonds aligned to exact month boundaries (no gridlines behind text)
+  \filldraw[draw=cJoint, fill=white, line width=0.95pt] (1.10, 0.70) -- (1.27, 0.50) -- (1.10, 0.30) -- (0.93, 0.50) -- cycle;
+  \node[anchor=west, font=\tiny\bfseries, text=black!85] at (1.35, 0.50) {Baseline Lock};
 
-  % Outer border for chart area
-  \draw[black!50,thin] (0,0.4) rectangle (8,8.9);
+  \filldraw[draw=black, fill=white, line width=0.95pt] (4.40, 0.70) -- (4.57, 0.50) -- (4.40, 0.30) -- (4.23, 0.50) -- cycle;
+  \node[anchor=west, font=\tiny\bfseries, text=black!90] at (4.65, 0.50) {Mid-Term Demo};
 
-  % Compact legend beneath chart (in roll-number order)
-  \fill[cPratik,rounded corners=1pt] (-4.90,-0.25) rectangle (-4.55,0.02);
-  \node[anchor=west,font=\scriptsize] at (-4.48,-0.12) {Pratik (Validation/Exp.)};
+  \filldraw[draw=black, fill=black, line width=0.95pt] (8.58, 0.70) -- (8.75, 0.50) -- (8.58, 0.30) -- (8.41, 0.50) -- cycle;
+  \node[anchor=east, font=\tiny\bfseries, text=black] at (8.33, 0.50) {Final Defense};
 
-  \fill[cSitish,rounded corners=1pt] (-0.85,-0.25) rectangle (-0.50,0.02);
-  \node[anchor=west,font=\scriptsize] at (-0.43,-0.12) {Sitish (TLA+/TLC)};
+  % Compact legend beneath chart (evenly distributed across -5.45 .. 8.80)
+  \fill[cPersonA, rounded corners=1.5pt] (-5.30, -0.78) rectangle (-4.92, -0.44);
+  \node[anchor=west, font=\scriptsize] at (-4.82, -0.61) {Person A (TLA+/TLC)};
 
-  \fill[cSrijal,rounded corners=1pt] (2.55,-0.25) rectangle (2.90,0.02);
-  \node[anchor=west,font=\scriptsize] at (2.97,-0.12) {Srijal (Go Sim.)};
+  \fill[cPersonB, rounded corners=1.5pt] (-1.50, -0.78) rectangle (-1.12, -0.44);
+  \node[anchor=west, font=\scriptsize] at (-1.02, -0.61) {Person B (Go Simulator)};
 
-  \fill[cAll,rounded corners=1pt] (5.55,-0.25) rectangle (5.90,0.02);
-  \node[anchor=west,font=\scriptsize] at (5.97,-0.12) {Joint / All};
+  \fill[cPersonC, rounded corners=1.5pt] (2.60, -0.78) rectangle (2.98, -0.44);
+  \node[anchor=west, font=\scriptsize] at (3.08, -0.61) {Person C (Validation/Exp.)};
+
+  \fill[cJoint, rounded corners=1.5pt] (6.80, -0.78) rectangle (7.18, -0.44);
+  \node[anchor=west, font=\scriptsize] at (7.28, -0.61) {All Members};
 \end{tikzpicture}

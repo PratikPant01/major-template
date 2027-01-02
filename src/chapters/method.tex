@@ -3,12 +3,14 @@
 The simulator will be written in Go and will make the same transfer and allocation decisions as the protocol. It uses one event loop and a virtual clock that jumps to the next arrival, transfer or failure. If two events fall at the same time, a fixed priority and sequence number decide the order, so every run can be repeated exactly. All external events are generated in advance. This way, a policy that retries more often cannot change when later interruptions happen.
 
 As Figure~\ref{fig:system} shows, a single run serves two purposes: it gives the formal model something to check and gives us the measurements for comparing policies.
+
 \begin{figure}[htbp]
 \centering
 \input{src/chapters/diagram}
 \caption{From a recorded interruption schedule to a checkable admission decision}
 \label{fig:system}
 \end{figure}
+
 Every action is written to a JSON Lines file with its time, cause, request, worker, block identifiers and generation. The trace checker reads this file and reports the first observation that does not agree with the model. The viewer can then be used to step back through earlier events and look for the cause.
 
 \section{Description of Working Principle}
@@ -18,6 +20,7 @@ We will fix one VeriServe revision as our baseline and map the relevant actions 
 
 \smallhead{Checking the simulator against independent observations}
 A simulator that is only compared with our own model could repeat our own mistakes. In the first month we will therefore try the CPU reproduction described in vLLM issue 59971, using a pinned scheduler revision and a fake NIXL transport \cite{incident}. We will run it once with a healthy connection and once with a connection that keeps stalling, and compare the cases in Table~\ref{tab:reference}. This tests the behaviour of the scheduler, not of physical RDMA hardware.
+
 \begin{table}[htbp]\centering
 \caption{Reference cases for the destination page lifecycle}\label{tab:reference}
 \begin{tabularx}{\linewidth}{@{}p{4.5cm}X@{}}\toprule
@@ -28,12 +31,14 @@ Timeout without stop evidence & Whether the worker isolates the page and exclude
 Delayed completion & How the worker treats a completion notice for an earlier transfer after the request ends.\\\bottomrule
 \end{tabularx}
 \end{table}
+
 For each case we will record its source, the sequence of actions, the changes in ownership and whether the next request was admitted. We will run the upstream tests or replay an upstream trace wherever the dependencies allow it. Cases rebuilt from documentation will be labelled separately, and if there is no independent run to compare with, we will claim only that the simulator matches the documented design.
 
 Any mismatch will be resolved or reported before that case is used in a comparison. We will also feed the checker some traces that are wrong on purpose, to confirm that it rejects them. These will be clearly labelled and will not count as findings about the reference implementation.
 
 \smallhead{Mapping simulator traces to the TLA+ state}
 To check a simulator run against the model, both must describe the state in the same terms. Each line of the JSON Lines file records one event and the state after it, and Table~\ref{tab:map} shows how its fields correspond to \texttt{PdCore.tla} variables. The prefill worker is instance 1 and decode worker \(w\) is instance \(w+1\). With four blocks per worker, block \(k\) of decode worker \(w\) is page \(4w+k\).
+
 \begin{table}[htbp]\centering
 \caption{Mapping from trace fields to \texttt{PdCore.tla} variables}\label{tab:map}
 \begin{tabularx}{\linewidth}{@{}p{3.3cm}p{2.7cm}X@{}}\toprule
@@ -48,6 +53,7 @@ To check a simulator run against the model, both must describe the state in the 
 \texttt{observed} & \texttt{iv} & What the worker sees: \texttt{posted}, \texttt{cqe} or \texttt{failret}.\\\bottomrule
 \end{tabularx}
 \end{table}
+
 Events map to actions in the same way. A read start maps to \texttt{DRecvSinfo}, a late write to \texttt{HwStop}, a completion to \texttt{Cqe}, a timeout to \texttt{DTimeout} and a cancellation to \texttt{DAbort}. A trusted reset maps to \texttt{Teardown} followed by \texttt{Unquarantine}.
 
 A Python script will read the lines in order, apply the table and write the result as a TLA+ sequence. A trace specification then requires step \(i\) of the model to take the named action and arrive at the state on line \(i\) \cite{trace}. Some variables, such as control messages, are not recorded in the trace, and TLC is free to choose their values. If no step of the model matches a line, the script will report the line number, the event and the fields that differ.
@@ -74,6 +80,7 @@ Process restart does not automatically revoke device access in GPUDirect RDMA sy
 
 \smallhead{Comparisons under equal guarantees}
 A comparison is fair only if every action can rely on the same guarantees. We define three environments, shown in Table~\ref{tab:envs}, that differ only in what the system promises about an old write.
+
 \begin{table}[htbp]\centering
 \caption{Recovery environments and the evidence they provide}\label{tab:envs}
 \begin{tabularx}{\linewidth}{@{}p{1.2cm}Xp{5.2cm}@{}}\toprule
@@ -83,9 +90,11 @@ E2 & Completion or stop evidence eventually arrives & After waiting for that evi
 E3 & A trusted barrier stops old writes on reset or restart & After the barrier, or after completion\\\bottomrule
 \end{tabularx}
 \end{table}
+
 We will start with E1 and E2, which have no trusted barrier. If no action can make reuse safe there, the blocks stay quarantined, and the decision rule must be able to say that the capacity target cannot be reached.
 
 We will then add the barrier of E3 and compare all eligible actions again. This barrier is hypothetical, and we do not assume that the reset in a deployed NIXL system provides it. The difference between the best goodput with and without the barrier estimates how valuable it would be under our model. Figure~\ref{fig:lifecycle} summarises the resulting destination-block lifecycle and separates safe release paths from the unsafe reuse controls below.
+
 \begin{figure}[htbp]
 \centering
 \input{src/chapters/lifecycle}
@@ -95,6 +104,7 @@ We will then add the barrier of E3 and compare all eligible actions again. This 
 
 \smallhead{Intentional failure controls}
 A safety check is convincing only if it can also fail. We will therefore run some policies in environments that do not provide the guarantee they depend on, as listed in Table~\ref{tab:control}. Every unsafe control must produce a counterexample to safe ownership in TLC and a matching violation in the simulator. If one of them passes, our model has missed the hazard and must be corrected before we report any safety result. These controls are not part of the performance comparison.
+
 \begin{table}[htbp]\centering
 \caption{Policy and environment mismatches used as controls}\label{tab:control}
 \begin{tabularx}{\linewidth}{@{}Xp{4.6cm}p{2.6cm}@{}}\toprule
@@ -161,6 +171,7 @@ A set of guarantees is sufficient if recovery eligibility can be reached, fair e
 \subsection{Verification Procedure and Experiments}\label{sec:verif_exp}
 \smallhead{Model bounds}
 TLC explores every reachable state, so the model must stay small enough to finish. Table~\ref{tab:bounds} gives the exact limits of our main configuration. Timeouts are modelled as events without numeric clocks, and the size of the stuck request is chosen separately from the request size used to measure capacity. Two choices keep the number of states down. The allocator always takes the lowest-numbered free blocks, as in the simulator, because free blocks on one worker are interchangeable. Records of finished transfers are also cleared.
+
 \begin{table}[htbp]\centering
 \caption{Bounds of the principal TLC configuration}\label{tab:bounds}
 \begin{tabularx}{\linewidth}{@{}Xp{6.2cm}@{}}\toprule
@@ -174,14 +185,17 @@ Interruptions (stall, crash or cancellation) & 2 in total\\
 Budget per check & 10 minutes and 8 GB of Java heap\\\bottomrule
 \end{tabularx}
 \end{table}
+
 From there we will raise one bound at a time and record the number of states, memory use and running time. A check that goes over its budget will be reported as inconclusive.
 
 \smallhead{Pilot check of feasibility}
 To see whether these bounds are practical, we checked a reduced model of the destination blocks using TLC 2.19 on a 16-thread computer with 32 GB of memory. Every run summarised in Figure~\ref{fig:pilot} finished within 40 seconds and used at most 2.5 GB of Java heap. An earlier version, in which TLC could choose any free blocks, had not finished after 100 seconds. This is why we fixed the allocation order.
+
 \begin{figure}[htbp]\centering
 \input{src/chapters/pilot_chart}
 \caption{Pilot TLC verification outcomes across recovery policies and failure controls at the principal bounds}\label{fig:pilot}
 \end{figure}
+
 These results should be read with care. The capacity checks require the target to hold permanently once it is reached, and they assume that a crashed worker returns with its old memory isolated. The reset result also assumes a trusted barrier. The pilot model is separate from \texttt{PdCore.tla} and shows only that checks of this size are practical. The adapted specification will have more state, so we will measure it again.
 
 \smallhead{Progress assumptions}
@@ -213,6 +227,7 @@ Safety comes first in the decision rule: an action without the required guarante
 \section{Instrumentation Tools}
 \subsection{Hardware Requirements}
 One computer can run the event loop and represent all workers. We will start with the configuration in Table~\ref{tab:hw} and record the processor, available memory and TLC memory limit for each experiment. The largest model we can check will depend on the number of reachable states.
+
 \begin{table}[htbp]
 \centering
 \caption{Proposed development and evaluation hardware}\label{tab:hw}
@@ -227,6 +242,7 @@ GPU & Optional for independent timing measurements. The simulator and model chec
 
 \subsection{Software Requirements}
 Table~\ref{tab:sw} lists the tools for each stage of the study. We will save their versions alongside the workload and configuration so that another team can repeat a run.
+
 \begin{table}[htbp]
 \centering
 \caption{Software components and responsibilities}\label{tab:sw}

@@ -15,6 +15,7 @@ One isolated on each worker & 3 & 3 & 0\\
 Safe release of one block on A & 4 & 3 & 1\\\bottomrule
 \end{tabularx}
 \end{table}
+
 During the demonstration, we will pause after the third row and try to admit a new request. Six blocks are still free and two three-block requests could start, but a single four-block request cannot. The replay will then show what evidence allows the system to move to the fourth row. Losing capacity for a while does not mean that it will never return. To claim that, we would need a fair execution that stays below the target after recovery becomes eligible.
 
 \section{Deliverables}

@@ -1,20 +1,21 @@
 \chapter{PROJECT SCHEDULE}
-Each member will lead one part of the work, as shown in Table~\ref{tab:work}, and review the other two.
+Each team member will lead one core track of the project, as shown in Table~\ref{tab:work}, and review the other two.
+
 \begin{table}[htbp]\centering
 \caption{Division of work and project responsibilities}\label{tab:work}
 \begin{tabularx}{\linewidth}{@{}p{2.4cm}X@{}}\toprule
 \textbf{Lead} & \textbf{Responsibility}\\\midrule
-Pratik & vLLM reproduction, trace validation, experiments and replay viewer.\\
-Sitish & TLA+ specification, TLC checks and failure controls in the model.\\
-Srijal & Go simulator, recovery actions and trace recording.\\\bottomrule
+Person A & TLA+ specification, TLC checks and failure controls in the model.\\
+Person B & Go simulator, recovery actions and trace recording.\\
+Person C & vLLM reproduction, trace validation, experiments and replay viewer.\\\bottomrule
 \end{tabularx}
 \end{table}
 
-The three parts will start in parallel in the first month, as shown in Figure~\ref{fig:gantt}. By the end of the first semester we plan to have one reference case working, a bounded verification result and a first cost comparison. The second semester is for evaluation on held-out schedules and release of the replay tools. Adaptive controllers and request rerouting are left outside the core scope.
+The three tracks will start in parallel in the first month, as shown in Figure~\ref{fig:gantt}. By the end of the first semester we plan to have one reference case working, a bounded verification result and a first cost comparison. The second semester is dedicated to full matched evaluation on held-out schedules, finalising the decision rule and releasing the replay viewer. Adaptive controllers and request rerouting remain outside the core scope.
 
 \begin{figure}[htbp]
 \centering
 \resizebox{\linewidth}{!}{\input{src/chapters/gantt}}
-\caption{Two-semester project schedule and milestone Gantt chart}
+\caption{Two-semester project timeline, work-track allocation, and milestone Gantt chart}
 \label{fig:gantt}
 \end{figure}
