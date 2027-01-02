@@ -1,68 +1,211 @@
 \chapter{Proposed System and Methodology}
-\label{chap:method}
-
 \section{System Overview}
-We use the deterministic Go simulator as the experimental instrument, TLA+ verification as the formal methodology, and service recoverability as the research problem. A single virtual-clock event loop processes pre-generated arrival and fault schedules so policy retries cannot shift later fault timings. Evaluation combines three levels: (i)~bounded TLC model checking, (ii)~larger-scale deterministic simulation, and (iii)~reference validation against documented VeriServe and vLLM failure scenarios.
+The simulator will be written in Go and will make the same transfer and allocation decisions as the protocol. It uses one event loop and a virtual clock that jumps to the next arrival, transfer or failure. If two events fall at the same time, a fixed priority and sequence number decide the order, so every run can be repeated exactly. All external events are generated in advance. This way, a policy that retries more often cannot change when later interruptions happen.
 
-\section{Block Diagram / Flowchart}
-Figure~\ref{fig:system} shows how each deterministic run generates ordered JSONL traces for TLA+ conformance checking alongside comparative recovery metrics across environments \textsc{E1}--\textsc{E3}.
-
+\section{Block Diagram}
+As Figure~\ref{fig:system} shows, a single run serves two purposes: it gives the formal model something to check and gives us the measurements for comparing policies.
 \begin{figure}[H]
 \centering
-\resizebox{0.94\linewidth}{!}{\input{\vectorpath/architecture}}
-\caption{Simulation, trace validation, and recovery-policy comparison architecture}
+\input{src/chapters/diagram}
+\caption{From a recorded interruption schedule to a checkable admission decision}
 \label{fig:system}
 \end{figure}
+Every action is written to a JSON Lines file with its time, cause, request, worker, block identifiers and generation. The trace checker reads this file and reports the first observation that does not agree with the model. The viewer can then be used to step back through earlier events and look for the cause.
 
-\section{Algorithms and Working Principle}
+\clearpage
+\section{Reference Protocol and Validation}
+\subsection{Selecting the baseline}
+We will fix one VeriServe revision as our baseline and map the relevant actions in its \texttt{PdCore.tla} specification to the \texttt{PdLedger} implementation and the published tests \cite{veriserve}. The mapping will show which actions we keep, simplify or add, and it will separate the original quarantine rule from our own recovery extensions. This separation matters because the upstream safety proof does not automatically carry over to a modified model.
 
-\subsection{Workload calibration and reference validation}
-Arrival times and token lengths are sampled from disjoint calibration and evaluation windows of the Azure LLM Inference Trace 2024 \cite{azure,dynamo}, paired with DistServe and Vidur timing profiles \cite{distserve,vidur}. Before running policy comparisons, we validate fault-free timings against held-out measurements and confirm simulator state transitions against documented VeriServe and vLLM failure scenarios.
+\subsection{Checking the simulator against independent observations}
+A simulator that is only compared with our own model could repeat our own mistakes. In the first month we will therefore try the CPU reproduction described in vLLM issue 59971, using a pinned scheduler revision and a fake NIXL transport \cite{incident}. We will run it once with a healthy connection and once with a connection that keeps stalling, and compare the cases in Table~\ref{tab:reference}. This tests the behaviour of the scheduler, not of physical RDMA hardware.
+\begin{table}[H]\centering
+\caption{Reference cases for the destination page lifecycle}\label{tab:reference}
+\begin{tabularx}{\linewidth}{@{}p{4.5cm}X@{}}\toprule
+\textbf{Case} & \textbf{Observation to compare}\\\midrule
+Successful transfer & When the receiving worker can read the page and when it becomes reusable.\\
+Cancellation during transfer & Whether the request can terminate while the page remains unavailable.\\
+Timeout without stop evidence & Whether the worker isolates the page and excludes it from later allocations.\\
+Delayed completion & How the worker treats a completion notice for an earlier transfer after the request ends.\\\bottomrule
+\end{tabularx}
+\end{table}
+For each case we will record its source, the sequence of actions, the changes in ownership and whether the next request was admitted. We will run the upstream tests or replay an upstream trace wherever the dependencies allow it. Cases rebuilt from documentation will be labelled separately, and if there is no independent run to compare with, we will claim only that the simulator matches the documented design.
 
-\subsection{Formal model and verification}
-We extend VeriServe's \texttt{PdCore.tla} with explicit recovery environments (\textsc{E1}--\textsc{E3}), starting from one prefill worker, two decode workers, two blocks per decode worker, and two requests. Using TLC \cite{lamport}, we check:
-\begin{align}
- &\square\,\mathit{ResourceOwnershipValid} \label{eq:safe}\\
- &\forall r\in\mathit{Requests}:\ \mathit{Admitted}(r)\leadsto\mathit{Terminal}(r) \label{eq:live}\\
- &\mathit{RecoveryEligible}\leadsto\mathit{SufficientCapacity} \label{eq:rec}
-\end{align}
-Under bounded faults and weak fairness on enabled delivery, completion, timeout, and recovery actions (with symmetry disabled for temporal checks), Table~\ref{tab:quarantine} illustrates how two interruptions can leave 50\% of memory free while reducing admissible two-block requests to zero even though Equations~\eqref{eq:safe}--\eqref{eq:live} hold.
+Any mismatch will be resolved or reported before that case is used in a comparison. We will also feed the checker some traces that are wrong on purpose, to confirm that it rejects them. These will be clearly labelled and will not count as findings about the reference implementation.
 
-\begin{table}[H]
-\centering
-\caption{Two-worker quarantine progression for $b=2$ block requests}
-\label{tab:quarantine}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{System State} & \textbf{Worker A} & \textbf{Worker B} & \textbf{Free Blocks} & \textbf{Admissible} \mbox{($b=2$)} \\
-\midrule
-Healthy & Free, Free & Free, Free & 4 (100\%) & 2 \\
-1st interruption & Quar., Free & Free, Free & 3 (75\%) & 1 \\
-2nd interruption & Quar., Free & Quar., Free & 2 (50\%) & 0 \\
-\bottomrule
+\clearpage
+\subsection{Mapping simulator traces to the TLA+ state}
+To check a simulator run against the model, both must describe the state in the same terms. Each line of the JSON Lines file records one event and the state after it, and Table~\ref{tab:map} shows how its fields correspond to \texttt{PdCore.tla} variables. The prefill worker is instance 1 and decode worker \(w\) is instance \(w+1\). With four blocks per worker, block \(k\) of decode worker \(w\) is page \(4w+k\).
+\begin{table}[H]\centering
+\caption{Mapping from trace fields to \texttt{PdCore.tla} variables}\label{tab:map}
+\begin{tabularx}{\linewidth}{@{}p{3.3cm}p{2.7cm}X@{}}\toprule
+\textbf{Trace field} & \textbf{Variable} & \textbf{Mapping rule}\\\midrule
+\texttt{req}, \texttt{attempt} & \texttt{rg} & Request slot and its generation. A retry starts a new generation.\\
+\texttt{worker} & \texttt{rd}, \texttt{alive} & Assigned decode worker and whether it is running.\\
+\texttt{req\_state} & \texttt{ph} & waiting: \texttt{wait}, reading: \texttt{rd}, decoding: \texttt{run}, ended: \texttt{end}.\\
+\texttt{block\_state} & \texttt{pst} & \texttt{free}, \texttt{priv}, \texttt{drain} or \texttt{quar} for each block.\\
+\texttt{owner} & \texttt{pr}, \texttt{pgn} & Request and generation that own the block.\\
+\texttt{xfer}, \texttt{dst\_blocks} & \texttt{xdst}, \texttt{led} & Destination of the read and the transfers still recorded against each block.\\
+\texttt{write\_active} & \texttt{hw} & true: \texttt{fly}, false: \texttt{stop}. Known to the simulator but hidden from the worker.\\
+\texttt{observed} & \texttt{iv} & What the worker sees: \texttt{posted}, \texttt{cqe} or \texttt{failret}.\\\bottomrule
+\end{tabularx}
+\end{table}
+Events map to actions in the same way. A read start maps to \texttt{DRecvSinfo}, a late write to \texttt{HwStop}, a completion to \texttt{Cqe}, a timeout to \texttt{DTimeout} and a cancellation to \texttt{DAbort}. A trusted reset maps to \texttt{Teardown} followed by \texttt{Unquarantine}.
+
+A Python script will read the lines in order, apply the table and write the result as a TLA+ sequence. A trace specification then requires step \(i\) of the model to take the named action and arrive at the state on line \(i\) \cite{trace}. Some variables, such as control messages, are not recorded in the trace, and TLC is free to choose their values. If no step of the model matches a line, the script will report the line number, the event and the fields that differ.
+
+We will need to extend \texttt{PdCore.tla} in three ways. First, a request must be able to own a set of blocks, because the original gives each request only one page. Second, we need a worker restart, which the original does not define. Third, a late completion should be able to release a quarantined block, which the original allows only for draining blocks. Each extension will be checked separately.
+
+\clearpage
+\section{Recovery Actions and Safety Conditions}
+\subsection{Outstanding transfers}
+In the simulator, one connection can stay stalled across several requests while the others keep working, and an aborted request may leave a decode-side read outstanding. What the worker sees and what is actually true can then differ. The simulator therefore tracks two things separately: the status reported to the worker, and whether the read can still change local memory. A timeout, an error code or a new generation number is not enough on its own to justify reuse. Table~\ref{tab:env} lists what each action requires instead.
+
+\begin{table}[H]\centering
+\caption{Conditions for returning affected blocks to the allocator}\label{tab:env}
+\begin{tabularx}{\linewidth}{@{}p{3.2cm}X@{}}\toprule
+\textbf{Action} & \textbf{Release condition and cost}\\\midrule
+Wait with quarantine & Hold uncertain blocks until completion or trustworthy stop evidence. Healthy requests continue, but capacity may decline.\\
+Reset connection & Require a barrier that excludes every outstanding write from the affected connection before release. Charge for reconnection and interrupted transfers.\\
+Restart worker & Require isolation of the old memory or verified revocation of all old access before reuse. Charge for downtime, lost work and resubmission of healthy requests.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Comparisons under equal guarantees}
+A comparison is fair only if every action can rely on the same guarantees. We define three environments, shown in Table~\ref{tab:envs}, that differ only in what the system promises about an old write.
+\begin{table}[H]\centering
+\caption{Recovery environments and the evidence they provide}\label{tab:envs}
+\begin{tabularx}{\linewidth}{@{}p{1.2cm}Xp{5.2cm}@{}}\toprule
+\textbf{Name} & \textbf{Guarantee} & \textbf{Safe release of blocks}\\\midrule
+E1 & No guarantee that a stalled write will ever stop or complete & Only after an observed completion\\
+E2 & Completion or stop evidence eventually arrives & After waiting for that evidence\\
+E3 & A trusted barrier stops old writes on reset or restart & After the barrier, or after completion\\\bottomrule
+\end{tabularx}
+\end{table}
+We will start with E1 and E2, which have no trusted barrier. If no action can make reuse safe there, the blocks stay quarantined, and the decision rule must be able to say that the capacity target cannot be reached.
+
+We will then add the barrier of E3 and compare all eligible actions again. This barrier is hypothetical, and we do not assume that the reset in a deployed NIXL system provides it. The difference between the best goodput with and without the barrier estimates how valuable it would be under our model.
+
+\subsection{Intentional failure controls}
+A safety check is convincing only if it can also fail. We will therefore run some policies in environments that do not provide the guarantee they depend on, as listed in Table~\ref{tab:control}. Every unsafe control must produce a counterexample to safe ownership in TLC and a matching violation in the simulator. If one of them passes, our model has missed the hazard and must be corrected before we report any safety result. These controls are not part of the performance comparison.
+\begin{table}[H]\centering
+\caption{Policy and environment mismatches used as controls}\label{tab:control}
+\begin{tabularx}{\linewidth}{@{}Xp{4.6cm}p{2.6cm}@{}}\toprule
+\textbf{Policy} & \textbf{Environment} & \textbf{Expected}\\\midrule
+Release blocks after a timeout & E1: old write may still arrive & Violation\\
+Reset for E3, then release blocks & E1: reset is not a barrier & Violation\\
+Restart for E3, then release blocks & E1: restart is not a barrier & Violation\\
+Reset, but keep blocks quarantined & E1: reset is not a barrier & Safe, capacity lost\\
+Restart, but keep blocks quarantined & E1: restart is not a barrier & Safe, capacity lost\\\bottomrule
 \end{tabularx}
 \end{table}
 
 \clearpage
-\subsection{Admission capacity and recovery environments}
-Given $F_w(t)$ usable free blocks on decode worker $w$ at time $t$, the cluster's admission capacity for $b$-block requests and its normalized recovery ratio are:
+\section{Formal Model and Verification}
+\subsection{Admission capacity}
+Let \(W(t)\) contain the eligible decode workers at time \(t\). Worker \(w\) has \(F_w(t)\) free blocks that are safe to reuse. Each additional request requires \(b>0\) blocks on one worker. We define the number of requests that fit and the fraction of healthy capacity restored as
 \begin{equation}
- A_b(t) = \sum_{w\in W}\left\lfloor\frac{F_w(t)}{b}\right\rfloor, \qquad R_b(t) = \frac{A_b(t)}{A_b(0)}\quad (A_b(0) > 0).
- \label{eq:cap}
+ A_b(t)=\sum_{w\in W(t)}\left\lfloor\frac{F_w(t)}{b}\right\rfloor,
+ \qquad R_b(t)=\frac{A_b(t)}{A_b(0)},\quad A_b(0)>0 .
 \end{equation}
-We measure recovery latency from $\mathit{RecoveryEligible}$ until $R_b(t) \geq \theta$ holds, cross-checking $A_b(t)$ against actual router admissions on a cloned state. Because reclamation policies rely on different hardware guarantees, we evaluate each policy strictly within its compatible environment (Table~\ref{tab:envs}), accounting for full recovery costs and disqualifying any run that fails Equation~\eqref{eq:safe} or TLC trace validation.
+Time zero is an idle, healthy system. The floor is taken for each worker separately because a request cannot be split between workers. To test this formula, we will take a copy of the state and ask the allocator to place identical requests until the next one no longer fits. We will also compare states that have the same total free memory but a different spread of blocks, to see how the result changes with request size.
 
-\begin{table}[H]
-\centering
-\caption{Explicit recovery environments and compatible reclamation policies}
-\label{tab:envs}
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Env.} & \textbf{System Guarantee} & \textbf{Compatible Policy} & \textbf{Mechanism and Cost} \\
-\midrule
-\textsc{E1} & No reliable transfer-stop confirmation & Conservative quarantine & Quarantines uncertain blocks until worker exit or restart. \\
-\textsc{E2} & Eventual transfer-stop confirmation & Lease-based reclamation & Renews leases; waits for stop confirmation before reuse. \\
-\textsc{E3} & Trusted write isolation or reset barrier & Epoch-based recovery & Retires worker generation and enforces reset barrier. \\
-\bottomrule
+\subsection{Properties}
+We will express the following properties in TLA+ and check them with TLC \cite{lamport}.
+\begin{align}
+ &\square\,\mathit{SafeOwnership} \label{eq:safe}\\
+ &\forall r\in\mathit{Requests}:\ 
+    \mathit{Admitted}(r)\leadsto\mathit{Terminal}(r) \label{eq:live}\\
+ &\mathit{RecoveryEligible}\leadsto (R_b\geq\theta) \label{eq:rec}
+\end{align}
+Equation~\eqref{eq:safe} says that a page never has conflicting owners and is never reused while an old write can still reach it. Equation~\eqref{eq:live} says that every admitted request eventually completes, fails or is cancelled. Equation~\eqref{eq:rec} says that capacity eventually reaches a chosen threshold \(0<\theta\leq1\). We will also record whether it stays above the threshold for the rest of the idle period.
+
+Recovery can be judged fairly only after new disturbances have stopped. We define \(\mathit{RecoveryEligible}\triangleq\mathit{quiet}\), where \(\mathit{quiet}\) is a Boolean variable that starts false. One environment action sets it to true and nothing sets it back. New arrivals, cancellations, stalls and worker crashes can happen only while \(\mathit{quiet}\) is false. Admitted requests may still be retried afterwards, a stalled connection may stay stalled, and a failed worker may stay offline. The definition deliberately says nothing about free memory, block states or worker recovery, since that would assume the very result we want to test. We will also check that admission, interruption and recovery eligibility can all be reached in the model. In TLC, the threshold is written as a ratio of integers and compared by cross multiplication.
+
+\clearpage
+\section{Testing Partial Recovery}
+\subsection{Capacity targets}
+Our main configuration has two decode workers with four blocks each. To meet a target \(\theta\), at least \(\lceil\theta A_b(0)\rceil\) requests must fit. Table~\ref{tab:matrix} gives these counts as whole numbers. Where two targets give the same count, we will check it only once.
+
+\begin{table}[H]\centering
+\caption{Minimum admissible requests for each recovery target}\label{tab:matrix}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ccccc@{}}\toprule
+\(b\) (blocks) & \(A_b(0)\) & 25\% & 50\% & 100\%\\\midrule
+1 & 8 & 2 & 4 & 8\\
+2 & 4 & 1 & 2 & 4\\
+3 & 2 & 1 & 1 & 2\\
+4 & 2 & 1 & 1 & 2\\\bottomrule
+\end{tabular*}
+\end{table}
+
+The table also shows why request size matters. With three free blocks on each worker, two three-block requests still fit, so capacity for that size is fully restored with only six of the eight blocks available. In the same layout, not a single four-block request fits. This is simple arithmetic and gives us a test case. The formal question is harder: does the protocol guarantee the target in every fair execution of the configuration we check?
+
+\subsection{Testing minimal assumptions}
+We also want to know which guarantees are really needed. For each action we will switch three of them on and off: whether stop evidence arrives, whether software eventually releases blocks that are eligible, and whether a failed worker comes back. When a guarantee is switched off, the corresponding event may never happen. The safety requirements stay the same throughout. Because shared prefixes are excluded, eviction of shared pages is outside this model.
+
+A set of guarantees is sufficient if recovery eligibility can be reached, fair executions exist, and the safety, termination and capacity checks all pass. We will call a set minimal only if every smaller subset of it fails under the same bounds. If any of those checks does not finish, minimality remains an open question. Full page reclamation will be checked separately, and we will examine any fair cycle that prevents it.
+
+\clearpage
+\section{Verification Procedure and Experiments}
+\subsection{Model bounds}
+TLC explores every reachable state, so the model must stay small enough to finish. Table~\ref{tab:bounds} gives the exact limits of our main configuration. Timeouts are modelled as events without numeric clocks, and the size of the stuck request is chosen separately from the request size used to measure capacity. Two choices keep the number of states down. The allocator always takes the lowest-numbered free blocks, as in the simulator, because free blocks on one worker are interchangeable. Records of finished transfers are also cleared.
+\begin{table}[H]\centering
+\caption{Bounds of the principal TLC configuration}\label{tab:bounds}
+\begin{tabularx}{\linewidth}{@{}Xp{6.2cm}@{}}\toprule
+\textbf{Quantity} & \textbf{Bound}\\\midrule
+Prefill workers, decode workers & 1, 2\\
+Blocks per decode worker & 4\\
+Requests & 2\\
+Blocks held by a stuck request & 3\\
+Retries per request & 1\\
+Interruptions (stall, crash or cancellation) & 2 in total\\
+Budget per check & 10 minutes and 8 GB of Java heap\\\bottomrule
 \end{tabularx}
 \end{table}
+From there we will raise one bound at a time and record the number of states, memory use and running time. A check that goes over its budget will be reported as inconclusive.
+
+\subsection{Pilot check of feasibility}
+To see whether these bounds are practical, we checked a reduced model of the destination blocks using TLC 2.19 on a 16-thread computer with 32 GB of memory. Every run in Table~\ref{tab:pilot} finished within 40 seconds and used at most 2.5 GB of Java heap. An earlier version, in which TLC could choose any free blocks, had not finished after 100 seconds. This is why we fixed the allocation order.
+\begin{table}[H]\centering
+\caption{Pilot results at the principal bounds}\label{tab:pilot}
+\begin{tabularx}{\linewidth}{@{}Xp{2.6cm}p{3.2cm}@{}}\toprule
+\textbf{Check} & \textbf{Distinct states} & \textbf{Result}\\\midrule
+Safe ownership: wait & 36,236 & Holds\\
+Safe ownership: reset with a barrier & 36,236 & Holds\\
+Safe ownership: restart with isolation & 25,756 & Holds\\
+Three unsafe controls in Table~\ref{tab:control} & Stopped early & Violated\\
+Two quarantining controls in Table~\ref{tab:control} & 36,236 & Safe\\
+Every admitted request ends, all three actions & 25,756 & Holds\\
+Full four-block capacity returns: reset, restart & 25,756 & Holds\\
+Half of four-block capacity returns: wait & 25,756 & Not guaranteed\\
+A quarter of one-block capacity returns: wait & 25,756 & Holds\\\bottomrule
+\end{tabularx}
+\end{table}
+These results should be read with care. The capacity checks require the target to hold permanently once it is reached, and they assume that a crashed worker returns with its old memory isolated. The reset result also assumes a trusted barrier. The pilot model is separate from \texttt{PdCore.tla} and shows only that checks of this size are practical. The adapted specification will have more state, so we will measure it again.
+
+\subsection{Progress assumptions}
+We assume weak fairness for local steps that stay enabled, such as handling a timeout or finalising a request. Whether transfers are delivered or isolated depends on the environment, and we will never assume that an uncertain page must become free. Symmetry reduction will be turned off for all temporal checks. Larger runs cannot be explored in full, so we will check selected parts of their traces against the model and report how much was covered. A finite trace cannot prove on its own that recovery eventually happens.
+
+\subsection{Workloads and comparisons}
+Request arrivals will come from the Azure LLM Inference Trace 2024, with separate intervals for calibration and evaluation \cite{azure,dynamo}. Where the hardware and model profiles match, we will compare fault-free throughput, time to first token and time per output token with held-out measurements \cite{distserve,vidur}. Where they do not, we will vary the timings and report a range of results.
+
+Every policy will face the same arrivals, cancellation times, outages and worker interruptions, and we will record which of these events actually overlap a transfer. We will run two kinds of trial. Idle trials measure how long the system takes to reach the capacity threshold once recovery is eligible. Trials under sustained demand measure goodput under fixed latency targets and count recomputed tokens.
+
+The timing of an intervention also matters. In the simulation pilot we will try acting early and acting late after the first unresolved transfer. The trigger delays chosen there will be frozen before the main evaluation and compared with waiting.
+\section{Cost and Decision Analysis}
+\subsection{Matched experimental design}
+The main comparison takes place in E3, where the barriers needed by all three actions are available. We will vary three things: the request mix (mostly small, three-block or four-block requests), the fault duration (four values, including no fault) and the arrival rate (three levels). A simulation pilot with 10 schedules per condition, separate from the 30 main schedules, will set the numerical values and latency targets.
+
+Connection reset and worker restart will each have their own estimated downtime, which we will scale by \(0.5\), \(1\) and \(2\) to form three cost profiles. Waiting has no such charge. A smaller sensitivity study will vary the two costs independently to see whether their ratio drives the result. Interrupted requests normally recompute their KV cache, but this study will also include a lower recomputation cost, representing systems that restore the cache from a replica, backup or parity data \cite{dejavu,failsafe,ghostserve}.
+
+With one fixed trigger for each intervention, the planned grid has
+\[
+3\text{ actions}\times3\text{ mixes}\times4\text{ durations}\times
+3\text{ loads}\times3\text{ costs}\times30\text{ schedules}=9{,}720
+\]
+action evaluations. Waiting runs are the same in every cost profile and can be reused. The pilot, sensitivity studies and formal checks are extra.
+
+\subsection{Deriving the decision rule}
+For each action we will measure serving capacity, completed requests, goodput, tokens recomputed, recovery time and the fraction of healthy in-flight requests it interrupts. Runs that do not recover within the fixed time limit will be reported as censored, not left out. Differences between actions will be computed on matched schedules with 95\% bootstrap intervals.
+
+Safety comes first in the decision rule: an action without the required guarantees is not considered at all. Among the remaining actions, the rule prefers higher goodput and uses lower disruption to settle practical ties. The size of a tie will be set in the pilot, and the finished rule will be tested on held-out schedules. The rule may use only what an operator could know at the time, such as the stall time so far, current demand and estimated reset cost, and never the future length of the fault. We will report that the best action changes between conditions only if this is reproducible.

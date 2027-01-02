@@ -1,0 +1,32 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 121 and seed -6098825674468470410 with 2 workers on 16 cores with 1333MB heap and 64MB offheap memory [pid: 1447968] (Linux 7.4.0-6-cachyos amd64, Arch Linux 17.0.21.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /var/tmp/agent/kvtlc/m/r/reset_100/Reclaim.tla
+Parsing file /tmp/Integers.tla
+Parsing file /tmp/FiniteSets.tla
+Parsing file /tmp/Naturals.tla
+Parsing file /tmp/Sequences.tla
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module Reclaim
+Starting... (2026-12-29 22:08:19)
+Implied-temporal checking--satisfiability problem has 1 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-29 22:08:20.
+Checking temporal properties for the current state space with 244 total distinct states at (2026-12-29 22:08:23)
+Finished checking temporal properties in 00s at 2026-12-29 22:08:23
+Progress(6) at 2026-12-29 22:08:23: 1,483 states generated (1,483 s/min), 663 distinct states found (663 ds/min), 419 states left on queue.
+Progress(20) at 2026-12-29 22:08:39: 132,225 states generated, 25,756 distinct states found, 0 states left on queue.
+Checking temporal properties for the complete state space with 25756 total distinct states at (2026-12-29 22:08:39)
+Finished checking temporal properties in 00s at 2026-12-29 22:08:39
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 1.5E-10
+  based on the actual fingerprints:  val = 5.2E-11
+132225 states generated, 25756 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 20.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 9 and the 95th percentile is 4).
+Finished in 21s at (2026-12-29 22:08:39)
+WALL 22.680 s

@@ -1,41 +1,28 @@
 \chapter{Hardware and Software Requirements}
-\label{chap:requirements}
-
 \section{Hardware Requirements}
-Both the deterministic Go simulator and bounded TLC model checking execute on a single CPU workstation (Table~\ref{tab:hw}); CPU model, RAM, and TLC heap limits are recorded per run.
-
+One computer can run the event loop and represent all workers. We will start with the configuration in Table~\ref{tab:hw} and record the processor, available memory and TLC memory limit for each experiment. The largest model we can check will depend on the number of reachable states.
 \begin{table}[H]
 \centering
-\caption{Proposed hardware requirements}
-\label{tab:hw}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Component} & \textbf{Specification and Role} \\
-\midrule
-Processor & Intel Core i5-12400 or equivalent 64-bit multi-core CPU. \\
-Main memory & 16~GB RAM for pilot runs; 32~GB recommended for larger TLC checks. \\
-Storage & 50~GB free SSD space for specifications, trace slices, and logs. \\
-GPU & Optional; simulation and verification run entirely on CPU. \\
-\bottomrule
+\caption{Proposed development and evaluation hardware}\label{tab:hw}
+\begin{tabularx}{\linewidth}{@{}p{3.35cm}X@{}}\toprule
+\textbf{Component} & \textbf{Reference specification and use}\\\midrule
+Processor & Intel Core i5-12400 or equivalent 64-bit processor for simulation and model checking.\\
+Main memory & 16 GB for the pilot. A 32 GB host may be used for expanded TLC configurations.\\
+Storage & 50 GB of free solid-state storage for traces, specifications, profiles and experiment records.\\
+GPU & Optional for independent timing measurements. The simulator and model checker run on the CPU.\\\bottomrule
 \end{tabularx}
 \end{table}
-
 \section{Software Requirements}
-Table~\ref{tab:sw} lists the core tools; exact versions will be pinned for deterministic reproducibility.
-
+Table~\ref{tab:sw} lists the tools for each stage of the study. We will save their versions alongside the workload and configuration so that another team can repeat a run.
 \begin{table}[H]
 \centering
-\caption{Software tools, languages, and libraries}
-\label{tab:sw}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Software / Tool} & \textbf{Purpose} \\
-\midrule
-Ubuntu 24.04 LTS, Git & Development environment and version control. \\
-Go & Deterministic event simulator, cache logic, and JSONL trace logger. \\
-TLA+, TLC, OpenJDK & Formal extension of \texttt{PdCore.tla}, model checking, and trace validation. \\
-Python (NumPy, pandas, SciPy) & Workload slicing, calibration, and bootstrap statistical analysis. \\
-TypeScript, React, D3.js & Lightweight diagnostic timeline viewer for trace replay. \\
-\bottomrule
+\caption{Software components and responsibilities}\label{tab:sw}
+\begin{tabularx}{\linewidth}{@{}p{4.25cm}X@{}}\toprule
+\textbf{Software} & \textbf{Purpose}\\\midrule
+Ubuntu 24.04 LTS, Git & Development environment and revision tracking.\\
+Go & Event scheduler, worker models and replayable event logging.\\
+TLA+, TLC, Java & Protocol specification, model checking and trace conformance.\\
+Python, NumPy, pandas and SciPy & Reference checks, trace preparation and statistical analysis.\\
+HTML, CSS and JavaScript & Local timeline of block ownership and admission decisions.\\\bottomrule
 \end{tabularx}
 \end{table}

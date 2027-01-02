@@ -1,12 +1,9 @@
-\chapter*{ABSTRACT}
-\phantomsection
-\addcontentsline{toc}{chapter}{ABSTRACT}
+\chapter*{Abstract}
+A production report from the vLLM project describes a decode worker that slowly lost the ability to accept large requests. One stalled connection kept tying up blocks of its key--value (KV) cache, and none of the obvious fixes is free of risk. If the blocks are released after a timeout, a late transfer may overwrite the data of a new request. If the worker is restarted, healthy requests are interrupted. This project asks how a system can safely reclaim such memory with the least disruption to service.
 
-\bigskip
+We will study three actions: waiting with the blocks quarantined, resetting the affected connection, and restarting the worker. Using bounded TLA+ models, we will specify and verify what must be guaranteed about a stalled transfer before its memory can be reused. We will also check whether the service can regain a target share of its capacity for a given request size while some blocks are still unavailable.
 
-In disaggregated large language model (LLM) serving, cancelling a request or losing a network link during a key--value (KV) cache transfer can leave an in-flight write to a decode worker's memory. Reusing that block prematurely risks data corruption, while quarantining uncertain blocks indefinitely can exhaust usable serving capacity even when memory safety holds and all admitted requests have terminated.
-
-We propose to identify the minimum recovery guarantees needed to restore request-size-dependent serving capacity safely after repeated transfer interruptions. Extending the public VeriServe Temporal Logic of Actions (TLA+) specification (\texttt{PdCore.tla}) with three explicit recovery environments (\textsc{E1}--\textsc{E3}), we will verify safety, termination, and capacity recovery using the TLA+ model checker (TLC). A focused deterministic Go simulator, validated against documented failure scenarios and the extended specification, will replay matched fault schedules to measure admission capacity, recovery latency, recomputation, and goodput.
+For the experiments, we will first try to reproduce the reported behaviour with the vLLM scheduler and a simulated transport. We will then build the three actions into a deterministic fault simulator and run them against the same workloads and failures at different intervention costs, comparing serving capacity, completed requests, goodput, recovery time, recomputation and disruption to healthy requests. From these results we aim to derive a decision rule that says which actions are safe and when each one is worth its cost. We will also estimate how much a connection reset would help if it could reliably stop old transfers from reaching reused memory.
 
 \vspace{1em}
-\noindent\textbf{Keywords:} \textit{Disaggregated LLM inference, KV cache, formal verification, TLA+, deterministic simulation, service recovery.}
+\noindent\textit{\textbf{Keywords}---KV cache, disaggregated inference, formal verification, fault simulation, safe memory reclamation, goodput.}

@@ -1,0 +1,18 @@
+\begin{tikzpicture}[x=1cm,y=1cm,box/.style={draw=black,rectangle,minimum height=1.02cm,text width=3.65cm,align=center,font=\small,inner sep=3pt},arr/.style={->,>=stealth,semithick}]
+\node[box] (arr) at (-4.55,0) {Arrival and\\fault schedules};
+\node[box] (tim) at (0,0) {Timing and\\recovery guarantees};
+\node[box] (pol) at (4.55,0) {Selected\\recovery action};
+\node[box,text width=10cm] (loop) at (0,-1.7) {Deterministic event engine and virtual clock};
+\foreach \i in {arr,tim,pol} \draw[arr] (\i.south) -- (\i.south |- loop.north);
+\node[box] (p) at (-4.55,-3.4) {Router and\\prefill worker};
+\node[box] (x) at (0,-3.4) {Block allocation\\and KV transfer};
+\node[box] (d) at (4.55,-3.4) {Decode workers\\and request status};
+\foreach \i in {p,x,d} \draw[arr] (\i.north |- loop.south) -- (\i.north);
+\draw[arr](p)--(x);\draw[arr](x)--(d);
+\node[box,text width=10cm] (log) at (0,-5.1) {Ordered trace of events and state changes};
+\foreach \i in {p,x,d} \draw[arr](\i.south)--(\i.south |- log.north);
+\node[box] (spec) at (-4.55,-6.95) {Adapted \\TLA+ specification};
+\node[box] (check) at (0,-6.95) {TLC checks and\\trace validation};
+\node[box] (metrics) at (4.55,-6.95) {Admission probes\\and visual replay};
+\draw[arr](spec)--(check);\draw[arr](log)--(check);\draw[arr](metrics.north |- log.south)--(metrics.north);
+\end{tikzpicture}

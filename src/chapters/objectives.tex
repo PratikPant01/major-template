@@ -1,12 +1,18 @@
 \chapter{Objectives}
-\label{chap:objectives}
-
 \section{General Objective}
-To determine the minimum recovery guarantees under which a memory-safe disaggregated LLM inference service can safely restore usable, request-size-dependent serving capacity after repeated KV-cache transfer interruptions while ensuring admitted requests terminate.
+To determine how disaggregated LLM inference systems can safely reclaim KV-cache memory held by stalled transfers with the least disruption to service.
 
 \section{Specific Objectives}
-\begin{enumerate}[label=\arabic*.,itemsep=5pt]
-    \item \textbf{Check capacity-stall behaviour (RQ1):} Extend VeriServe's \texttt{PdCore.tla} with recovery environments (\textsc{E1}--\textsc{E3}) and use TLC to test whether memory safety and request termination can hold while serving capacity remains permanently below a recovery threshold.
-    \item \textbf{Characterize recovery guarantees (RQ2):} Identify via bounded TLC checks which recovery environments and weak-fairness assumptions are sufficient or insufficient to restore request-size-dependent admission capacity safely.
-    \item \textbf{Evaluate reclamation policies (RQ3):} Build a deterministic Go simulator validated against reference failure scenarios and the extended TLA+ model, and compare compatible policies on matched fault schedules using admission capacity, recovery latency, recomputation, and goodput.
+\begin{enumerate}[label=\arabic*.,itemsep=6pt]
+\item To specify and verify, using bounded TLA+ models, what must be guaranteed about a stalled transfer before its memory can be safely reused.
+\item To implement waiting, connection reset and worker restart in a deterministic fault simulator, and compare their serving capacity, completed requests, recovery time and disruption to healthy requests.
 \end{enumerate}
+\section{Research Questions}
+\textbf{RQ1.} What evidence must a worker obtain before each action permits safe reuse of blocks involved in an outstanding transfer?
+
+\textbf{RQ2.} Which minimal combinations of the tested guarantees suffice to restore a fraction \(\theta\) of admission capacity for requests of size \(b\), even when some blocks never return?
+
+\textbf{RQ3.} How do request size, failure persistence, load and intervention cost affect the choice and timing of recovery? How much goodput could a trustworthy connection reset add to the best available alternative?
+
+\section{Proposed Contribution}
+This project will connect each recovery action to the guarantees it needs and to the cost we observe when all actions face the same conditions. The model will also show which of those guarantees are enough to restore a target share of serving capacity. From these results we will derive a decision rule for recovery. The rule may favour one action throughout or different actions in different conditions. Where the evidence is too weak to choose, we will say so.

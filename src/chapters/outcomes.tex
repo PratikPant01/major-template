@@ -1,15 +1,38 @@
 \chapter{Expected Outcomes}
-\label{chap:outcomes}
+\section{Research Outputs}
+The main result will be a decision rule for recovery. For each operating condition, it will state which actions are eligible, what evidence is needed before memory can be reused, and what each choice costs. Alongside it, we will publish a table of the bounded safety, termination and capacity results, including the checks that remained inconclusive. If one action turns out to be best across the whole tested range, we will report that as well.
 
-\section{Project Deliverables}
-Reusing VeriServe's \texttt{PdCore.tla} baseline rather than rebuilding a full serving stack, the project will deliver:
+\section{Demonstration}
+Table~\ref{tab:demo} shows what the viewer should display for two workers with four blocks each, when every request needs four blocks on one worker. The numbers are worked out by hand. The model still has to establish which of these states can actually be reached.
+
+\begin{table}[H]\centering
+\caption{Illustrative admission probe for four-block requests}\label{tab:demo}
+\begin{tabularx}{\linewidth}{@{}Xccc@{}}\toprule
+\textbf{State} & \textbf{A free} & \textbf{B free} & \(\boldsymbol{A_4}\)\\\midrule
+Healthy workers & 4 & 4 & 2\\
+One block isolated on A & 3 & 4 & 1\\
+One isolated on each worker & 3 & 3 & 0\\
+Safe release of one block on A & 4 & 3 & 1\\\bottomrule
+\end{tabularx}
+\end{table}
+During the demonstration, we will pause after the third row and try to admit a new request. Six blocks are still free and two three-block requests could start, but a single four-block request cannot. The replay will then show what evidence allows the system to move to the fourth row. Losing capacity for a while does not mean that it will never return. To claim that, we would need a fair execution that stays below the target after recovery becomes eligible.
+
+\clearpage
+\section{Deliverables, Work Division and Schedule}
+At the end of the project we will deliver:
 \begin{itemize}
-    \item \textbf{Extended TLA+ specification and TLC suite:} Formalization of \textsc{E1}--\textsc{E3} recovery transitions, safety/termination checks, and capacity-recovery counterexamples with documented bounds.
-    \item \textbf{Deterministic Go simulator and experiment bundle:} Reproducible fault schedules, compatible reclamation policies, trace-validation scripts, and reference-validated comparisons.
-    \item \textbf{Diagnostic replay viewer:} Lightweight timeline visualization of block ownership, quarantine states, and recovery trajectories.
+\item the adapted TLA+ specification with its TLC configurations and recorded results, including counterexamples;
+\item the Go simulator with the three recovery actions, matched fault schedules, trace-mapping script and analysis scripts; and
+\item a replay viewer that shows block ownership, quarantine and the next admission decision.
 \end{itemize}
-
-Work is divided cleanly across three members: Member~1 leads TLA+ modelling and TLC verification; Member~2 builds the deterministic Go simulator and reclamation policies; and Member~3 leads reference validation, matched-schedule experiments, and replay visualization.
-
-\section{Evaluation Plan}
-We will first verify whether \textsc{E1} admits an infinite suffix with $R_b(t) < \theta$ while safety and termination hold, then check restoration under \textsc{E2} and \textsc{E3}. In simulation, we will run 10 pilot and 30 main matched schedules per condition, reporting recovery latency, admission capacity $A_b(t)$, recomputed tokens, goodput (with 95\% bootstrap intervals), non-recovery rates, and TLC model bounds.
+Each member will lead one part of the work, as shown in Table~\ref{tab:work}, and review the other two.
+\begin{table}[H]\centering
+\caption{Division of work}\label{tab:work}
+\begin{tabularx}{\linewidth}{@{}p{2.4cm}X@{}}\toprule
+\textbf{Lead} & \textbf{Responsibility}\\\midrule
+Sitish & TLA+ specification, TLC checks and failure controls in the model.\\
+Srijal & Go simulator, recovery actions and trace recording.\\
+Pratik & vLLM reproduction, trace validation, experiments and replay viewer.\\\bottomrule
+\end{tabularx}
+\end{table}
+The three parts will start in parallel in the first month. By the end of the first semester we plan to have one reference case working, a bounded verification result and a first cost comparison. The second semester is for evaluation on held-out schedules and release of the replay tools. We will consider an adaptive controller only if the best action changes across conditions. Rerouting requests is left as a separate extension.
