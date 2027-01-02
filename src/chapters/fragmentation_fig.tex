@@ -1,0 +1,48 @@
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  panel/.style={draw=black!60, rounded corners=2pt, inner sep=0pt},
+  fblk/.style={draw=black, thin, fill=white, minimum width=0.58cm, minimum height=0.46cm, inner sep=0pt, font=\scriptsize},
+  qblk/.style={draw=black, thin, fill=black!22, minimum width=0.58cm, minimum height=0.46cm, inner sep=0pt, font=\scriptsize\bfseries},
+  arr/.style={->, >=stealth, semithick}
+]
+% Helper macro-like layout for 3 panels centered at x = -4.4, 0, +4.4
+% Panel (a): Healthy
+\draw[panel] (-6.35, -1.55) rectangle (-2.45, 1.55);
+\node[font=\footnotesize\bfseries] at (-4.40, 1.25) {(a) Healthy system};
+\node[font=\scriptsize, anchor=east] at (-5.58, 0.55) {W-A};
+\foreach \i/\x in {1/-5.20, 2/-4.58, 3/-3.96, 4/-3.34} { \node[fblk] at (\x, 0.55) {}; }
+\node[font=\scriptsize, anchor=east] at (-5.58, -0.08) {W-B};
+\foreach \i/\x in {1/-5.20, 2/-4.58, 3/-3.96, 4/-3.34} { \node[fblk] at (\x, -0.08) {}; }
+\node[font=\scriptsize, align=center] at (-4.40, -0.95) {8 free blocks (4 + 4)\\$A_4 = 2,\;\; A_3 = 2$};
+
+% Panel (b): Quarantined & fragmented
+\draw[panel] (-1.95, -1.55) rectangle (1.95, 1.55);
+\node[font=\footnotesize\bfseries] at (0.00, 1.25) {(b) Quarantined};
+\node[font=\scriptsize, anchor=east] at (-1.18, 0.55) {W-A};
+\node[qblk] at (-0.80, 0.55) {Q};
+\foreach \x in {-0.18, 0.44, 1.06} { \node[fblk] at (\x, 0.55) {}; }
+\node[font=\scriptsize, anchor=east] at (-1.18, -0.08) {W-B};
+\node[qblk] at (-0.80, -0.08) {Q};
+\foreach \x in {-0.18, 0.44, 1.06} { \node[fblk] at (\x, -0.08) {}; }
+\node[font=\scriptsize, align=center] at (0.00, -0.95) {6 free blocks (3 + 3)\\\textbf{$A_4 = 0$ (blocked)},\;\; $A_3 = 2$};
+
+% Panel (c): Safe release on W-A
+\draw[panel] (2.45, -1.55) rectangle (6.35, 1.55);
+\node[font=\footnotesize\bfseries] at (4.40, 1.25) {(c) Safe release on W-A};
+\node[font=\scriptsize, anchor=east] at (3.22, 0.55) {W-A};
+\foreach \x in {3.60, 4.22, 4.84, 5.46} { \node[fblk] at (\x, 0.55) {}; }
+\node[font=\scriptsize, anchor=east] at (3.22, -0.08) {W-B};
+\node[qblk] at (3.60, -0.08) {Q};
+\foreach \x in {4.22, 4.84, 5.46} { \node[fblk] at (\x, -0.08) {}; }
+\node[font=\scriptsize, align=center] at (4.40, -0.95) {7 free blocks (4 + 3)\\$A_4 = 1$ (restored),\;\; $A_3 = 2$};
+
+% Arrows between panels
+\draw[arr] (-2.42, 0.22) -- (-1.98, 0.22);
+\draw[arr] ( 1.98, 0.22) -- ( 2.42, 0.22);
+
+% Compact legend at bottom
+\node[fblk, minimum width=0.42cm, minimum height=0.34cm] at (-3.45, -2.02) {};
+\node[font=\scriptsize, anchor=west] at (-3.15, -2.02) {Free block (safe to allocate)};
+\node[qblk, minimum width=0.42cm, minimum height=0.34cm] at (0.85, -2.02) {Q};
+\node[font=\scriptsize, anchor=west] at (1.15, -2.02) {Quarantined block (uncertain transfer)};
+\end{tikzpicture}

@@ -1,0 +1,20 @@
+\chapter{PROJECT SCHEDULE}
+Each member will lead one part of the work, as shown in Table~\ref{tab:work}, and review the other two.
+\begin{table}[htbp]\centering
+\caption{Division of work and project responsibilities}\label{tab:work}
+\begin{tabularx}{\linewidth}{@{}p{2.4cm}X@{}}\toprule
+\textbf{Lead} & \textbf{Responsibility}\\\midrule
+Pratik & vLLM reproduction, trace validation, experiments and replay viewer.\\
+Sitish & TLA+ specification, TLC checks and failure controls in the model.\\
+Srijal & Go simulator, recovery actions and trace recording.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+The three parts will start in parallel in the first month, as shown in Figure~\ref{fig:gantt}. By the end of the first semester we plan to have one reference case working, a bounded verification result and a first cost comparison. The second semester is for evaluation on held-out schedules and release of the replay tools. Adaptive controllers and request rerouting are left outside the core scope.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{\input{src/chapters/gantt}}
+\caption{Two-semester project schedule and milestone Gantt chart}
+\label{fig:gantt}
+\end{figure}

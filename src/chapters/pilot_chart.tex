@@ -1,0 +1,72 @@
+\definecolor{passfill}{HTML}{E6F4EA}
+\definecolor{passedge}{HTML}{1E6F43}
+\definecolor{warnfill}{HTML}{FEF3C7}
+\definecolor{warnedge}{HTML}{B45309}
+\definecolor{failfill}{HTML}{FEE2E2}
+\definecolor{failedge}{HTML}{B91C1C}
+\definecolor{nafill}{HTML}{F3F4F6}
+\definecolor{naedge}{HTML}{6B7280}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  hdr/.style={font=\scriptsize\bfseries, align=center},
+  rowlbl/.style={font=\scriptsize, anchor=west, align=left},
+  pass/.style={draw=passedge, fill=passfill, rounded corners=2pt, minimum width=1.95cm, minimum height=0.52cm, align=center, font=\scriptsize\bfseries, text=passedge},
+  warn/.style={draw=warnedge, fill=warnfill, rounded corners=2pt, minimum width=1.95cm, minimum height=0.52cm, align=center, font=\scriptsize\bfseries, text=warnedge},
+  fail/.style={draw=failedge, fill=failfill, dashed, rounded corners=2pt, minimum width=1.95cm, minimum height=0.52cm, align=center, font=\scriptsize\bfseries, text=failedge},
+  na/.style={draw=naedge!50, fill=nafill, rounded corners=2pt, minimum width=1.95cm, minimum height=0.52cm, align=center, font=\scriptsize, text=naedge}
+]
+% Outer frame
+\draw[black!50, rounded corners=2pt] (0, 0) rectangle (13.2, 5.15);
+
+% Header band
+\fill[black!5] (0.02, 4.30) rectangle (13.18, 5.13);
+\draw[black!40] (0, 4.30) -- (13.2, 4.30);
+\node[hdr, anchor=west] at (0.25, 4.72) {Policy / Control Check};
+\node[hdr] at (5.65, 4.72) {Safe\\Ownership};
+\node[hdr] at (7.85, 4.72) {Request\\Termination};
+\node[hdr] at (10.05, 4.72) {4-Block\\Capacity};
+\node[hdr] at (12.10, 4.72) {1-Block\\(25\%)};
+
+% Row 1: Wait (quarantine)
+\node[rowlbl] at (0.25, 3.80) {\textbf{Wait with quarantine}\\{\tiny 36,236 / 25,756 states}};
+\node[pass] at (5.65, 3.80) {Holds};
+\node[pass] at (7.85, 3.80) {Holds};
+\node[warn] at (10.05, 3.80) {Not guar.};
+\node[pass] at (12.10, 3.80) {Holds};
+\draw[black!15] (0.15, 3.38) -- (13.05, 3.38);
+
+% Row 2: Reset with E3 barrier
+\node[rowlbl] at (0.25, 2.98) {\textbf{Reset (trusted E3 barrier)}\\{\tiny 36,236 / 25,756 states}};
+\node[pass] at (5.65, 2.98) {Holds};
+\node[pass] at (7.85, 2.98) {Holds};
+\node[pass] at (10.05, 2.98) {Holds (100\%)};
+\node[pass] at (12.10, 2.98) {Holds};
+\draw[black!15] (0.15, 2.56) -- (13.05, 2.56);
+
+% Row 3: Restart with E3 isolation
+\node[rowlbl] at (0.25, 2.16) {\textbf{Restart (E3 isolation)}\\{\tiny 25,756 states}};
+\node[pass] at (5.65, 2.16) {Holds};
+\node[pass] at (7.85, 2.16) {Holds};
+\node[pass] at (10.05, 2.16) {Holds (100\%)};
+\node[pass] at (12.10, 2.16) {Holds};
+\draw[black!25] (0.15, 1.74) -- (13.05, 1.74);
+
+% Row 4: Three unsafe E1 controls
+\node[rowlbl] at (0.25, 1.34) {\textbf{3 unsafe E1 controls (Table~\ref{tab:control})}\\{\tiny Counterexample found early}};
+\node[fail] at (5.65, 1.34) {Violated};
+\node[na]   at (7.85, 1.34) {Control};
+\node[na]   at (10.05, 1.34) {Control};
+\node[na]   at (12.10, 1.34) {Control};
+\draw[black!15] (0.15, 0.92) -- (13.05, 0.92);
+
+% Row 5: Two quarantining E1 controls
+\node[rowlbl] at (0.25, 0.50) {\textbf{2 quarantining E1 controls}\\{\tiny 36,236 states}};
+\node[pass] at (5.65, 0.50) {Safe};
+\node[na]   at (7.85, 0.50) {Control};
+\node[warn] at (10.05, 0.50) {Cap. lost};
+\node[na]   at (12.10, 0.50) {Control};
+
+% Footer summary strip
+\node[font=\scriptsize, anchor=center, text=black!80] at (6.6, -0.32)
+  {TLC 2.19 (16-thread CPU, 32 GB RAM): all runs finished in \textbf{$<$ 40 s} using \textbf{$\le$ 2.5 GB} Java heap.};
+\end{tikzpicture}

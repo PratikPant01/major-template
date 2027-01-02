@@ -1,10 +1,9 @@
-\chapter{Proposed System and Methodology}
-\section{System Overview}
+\chapter{METHODOLOGY}
+\section{System Block Diagram/Architecture}
 The simulator will be written in Go and will make the same transfer and allocation decisions as the protocol. It uses one event loop and a virtual clock that jumps to the next arrival, transfer or failure. If two events fall at the same time, a fixed priority and sequence number decide the order, so every run can be repeated exactly. All external events are generated in advance. This way, a policy that retries more often cannot change when later interruptions happen.
 
-\section{Block Diagram}
 As Figure~\ref{fig:system} shows, a single run serves two purposes: it gives the formal model something to check and gives us the measurements for comparing policies.
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \input{src/chapters/diagram}
 \caption{From a recorded interruption schedule to a checkable admission decision}
@@ -12,14 +11,14 @@ As Figure~\ref{fig:system} shows, a single run serves two purposes: it gives the
 \end{figure}
 Every action is written to a JSON Lines file with its time, cause, request, worker, block identifiers and generation. The trace checker reads this file and reports the first observation that does not agree with the model. The viewer can then be used to step back through earlier events and look for the cause.
 
-\clearpage
-\section{Reference Protocol and Validation}
-\subsection{Selecting the baseline}
+\section{Description of Working Principle}
+\subsection{Reference Protocol and Validation}
+\smallhead{Selecting the baseline}
 We will fix one VeriServe revision as our baseline and map the relevant actions in its \texttt{PdCore.tla} specification to the \texttt{PdLedger} implementation and the published tests \cite{veriserve}. The mapping will show which actions we keep, simplify or add, and it will separate the original quarantine rule from our own recovery extensions. This separation matters because the upstream safety proof does not automatically carry over to a modified model.
 
-\subsection{Checking the simulator against independent observations}
+\smallhead{Checking the simulator against independent observations}
 A simulator that is only compared with our own model could repeat our own mistakes. In the first month we will therefore try the CPU reproduction described in vLLM issue 59971, using a pinned scheduler revision and a fake NIXL transport \cite{incident}. We will run it once with a healthy connection and once with a connection that keeps stalling, and compare the cases in Table~\ref{tab:reference}. This tests the behaviour of the scheduler, not of physical RDMA hardware.
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Reference cases for the destination page lifecycle}\label{tab:reference}
 \begin{tabularx}{\linewidth}{@{}p{4.5cm}X@{}}\toprule
 \textbf{Case} & \textbf{Observation to compare}\\\midrule
@@ -33,10 +32,9 @@ For each case we will record its source, the sequence of actions, the changes in
 
 Any mismatch will be resolved or reported before that case is used in a comparison. We will also feed the checker some traces that are wrong on purpose, to confirm that it rejects them. These will be clearly labelled and will not count as findings about the reference implementation.
 
-\clearpage
-\subsection{Mapping simulator traces to the TLA+ state}
+\smallhead{Mapping simulator traces to the TLA+ state}
 To check a simulator run against the model, both must describe the state in the same terms. Each line of the JSON Lines file records one event and the state after it, and Table~\ref{tab:map} shows how its fields correspond to \texttt{PdCore.tla} variables. The prefill worker is instance 1 and decode worker \(w\) is instance \(w+1\). With four blocks per worker, block \(k\) of decode worker \(w\) is page \(4w+k\).
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Mapping from trace fields to \texttt{PdCore.tla} variables}\label{tab:map}
 \begin{tabularx}{\linewidth}{@{}p{3.3cm}p{2.7cm}X@{}}\toprule
 \textbf{Trace field} & \textbf{Variable} & \textbf{Mapping rule}\\\midrule
@@ -56,12 +54,11 @@ A Python script will read the lines in order, apply the table and write the resu
 
 We will need to extend \texttt{PdCore.tla} in three ways. First, a request must be able to own a set of blocks, because the original gives each request only one page. Second, we need a worker restart, which the original does not define. Third, a late completion should be able to release a quarantined block, which the original allows only for draining blocks. Each extension will be checked separately.
 
-\clearpage
-\section{Recovery Actions and Safety Conditions}
-\subsection{Outstanding transfers}
+\subsection{Recovery Actions and Safety Conditions}
+\smallhead{Outstanding transfers}
 In the simulator, one connection can stay stalled across several requests while the others keep working, and an aborted request may leave a decode-side read outstanding. What the worker sees and what is actually true can then differ. The simulator therefore tracks two things separately: the status reported to the worker, and whether the read can still change local memory. A timeout, an error code or a new generation number is not enough on its own to justify reuse. Table~\ref{tab:env} lists what each action requires instead.
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Conditions for returning affected blocks to the allocator}\label{tab:env}
 \begin{tabularx}{\linewidth}{@{}p{3.2cm}X@{}}\toprule
 \textbf{Action} & \textbf{Release condition and cost}\\\midrule
@@ -71,9 +68,13 @@ Restart worker & Require isolation of the old memory or verified revocation of a
 \end{tabularx}
 \end{table}
 
-\subsection{Comparisons under equal guarantees}
+Our failure model states explicitly which completion anomalies can occur. Delayed completions are possible: both the underlying transfer (\texttt{Land}) and its completion notice (\texttt{Cqe}) may arrive after a request timeout or cancellation. Reordered completions are also possible across independent transfers and retry attempts. Lost completions are possible under E1 and after any unbarriered drop, whereas E2 assumes that completion or stop evidence eventually arrives. Duplicated completions are handled idempotently because clearing the transfer handle for a given request and generation causes any repeated notice to be ignored without releasing a reallocated block.
+
+Process restart does not automatically revoke device access in GPUDirect RDMA systems: if the network card still holds registered memory regions while physical GPU memory is reassigned, an in-flight read can still write to reused blocks. Under E1 we therefore assume that restart preserves potential device access (\texttt{RestartBarrier = FALSE}), so releasing quarantined blocks on restart is unsafe. Under E3 we assume a trusted OS or RDMA driver barrier (\texttt{RestartBarrier = TRUE}) that revokes prior protection domains and memory regions, or allocates an isolated pool, before reuse, and a trusted queue-pair flush barrier on reset (\texttt{ResetBarrier = TRUE}). Across all runs, the trusted entities are the decode worker's local page ledger, the deterministic allocator, the router admission gate, and (in E3 only) the hardware or driver isolation barrier; network links and connections, clients, decode worker processes, and software timeouts or source leases are treated as untrusted and fault-prone.
+
+\smallhead{Comparisons under equal guarantees}
 A comparison is fair only if every action can rely on the same guarantees. We define three environments, shown in Table~\ref{tab:envs}, that differ only in what the system promises about an old write.
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Recovery environments and the evidence they provide}\label{tab:envs}
 \begin{tabularx}{\linewidth}{@{}p{1.2cm}Xp{5.2cm}@{}}\toprule
 \textbf{Name} & \textbf{Guarantee} & \textbf{Safe release of blocks}\\\midrule
@@ -84,11 +85,17 @@ E3 & A trusted barrier stops old writes on reset or restart & After the barrier,
 \end{table}
 We will start with E1 and E2, which have no trusted barrier. If no action can make reuse safe there, the blocks stay quarantined, and the decision rule must be able to say that the capacity target cannot be reached.
 
-We will then add the barrier of E3 and compare all eligible actions again. This barrier is hypothetical, and we do not assume that the reset in a deployed NIXL system provides it. The difference between the best goodput with and without the barrier estimates how valuable it would be under our model.
+We will then add the barrier of E3 and compare all eligible actions again. This barrier is hypothetical, and we do not assume that the reset in a deployed NIXL system provides it. The difference between the best goodput with and without the barrier estimates how valuable it would be under our model. Figure~\ref{fig:lifecycle} summarises the resulting destination-block lifecycle and separates safe release paths from the unsafe reuse controls below.
+\begin{figure}[htbp]
+\centering
+\input{src/chapters/lifecycle}
+\caption{Destination KV-block lifecycle, safe reclamation paths under E1--E3, and forbidden E1 reuse}
+\label{fig:lifecycle}
+\end{figure}
 
-\subsection{Intentional failure controls}
+\smallhead{Intentional failure controls}
 A safety check is convincing only if it can also fail. We will therefore run some policies in environments that do not provide the guarantee they depend on, as listed in Table~\ref{tab:control}. Every unsafe control must produce a counterexample to safe ownership in TLC and a matching violation in the simulator. If one of them passes, our model has missed the hazard and must be corrected before we report any safety result. These controls are not part of the performance comparison.
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Policy and environment mismatches used as controls}\label{tab:control}
 \begin{tabularx}{\linewidth}{@{}Xp{4.6cm}p{2.6cm}@{}}\toprule
 \textbf{Policy} & \textbf{Environment} & \textbf{Expected}\\\midrule
@@ -100,9 +107,9 @@ Restart, but keep blocks quarantined & E1: restart is not a barrier & Safe, capa
 \end{tabularx}
 \end{table}
 
-\clearpage
-\section{Formal Model and Verification}
-\subsection{Admission capacity}
+\section{Flowcharts/Algorithms (and other design methods)}
+\subsection{Formal Model and Verification}
+\smallhead{Admission capacity}
 Let \(W(t)\) contain the eligible decode workers at time \(t\). Worker \(w\) has \(F_w(t)\) free blocks that are safe to reuse. Each additional request requires \(b>0\) blocks on one worker. We define the number of requests that fit and the fraction of healthy capacity restored as
 \begin{equation}
  A_b(t)=\sum_{w\in W(t)}\left\lfloor\frac{F_w(t)}{b}\right\rfloor,
@@ -110,7 +117,7 @@ Let \(W(t)\) contain the eligible decode workers at time \(t\). Worker \(w\) has
 \end{equation}
 Time zero is an idle, healthy system. The floor is taken for each worker separately because a request cannot be split between workers. To test this formula, we will take a copy of the state and ask the allocator to place identical requests until the next one no longer fits. We will also compare states that have the same total free memory but a different spread of blocks, to see how the result changes with request size.
 
-\subsection{Properties}
+\smallhead{Properties}
 We will express the following properties in TLA+ and check them with TLC \cite{lamport}.
 \begin{align}
  &\square\,\mathit{SafeOwnership} \label{eq:safe}\\
@@ -122,12 +129,11 @@ Equation~\eqref{eq:safe} says that a page never has conflicting owners and is ne
 
 Recovery can be judged fairly only after new disturbances have stopped. We define \(\mathit{RecoveryEligible}\triangleq\mathit{quiet}\), where \(\mathit{quiet}\) is a Boolean variable that starts false. One environment action sets it to true and nothing sets it back. New arrivals, cancellations, stalls and worker crashes can happen only while \(\mathit{quiet}\) is false. Admitted requests may still be retried afterwards, a stalled connection may stay stalled, and a failed worker may stay offline. The definition deliberately says nothing about free memory, block states or worker recovery, since that would assume the very result we want to test. We will also check that admission, interruption and recovery eligibility can all be reached in the model. In TLC, the threshold is written as a ratio of integers and compared by cross multiplication.
 
-\clearpage
-\section{Testing Partial Recovery}
-\subsection{Capacity targets}
+\subsection{Testing Partial Recovery}
+\smallhead{Capacity targets}
 Our main configuration has two decode workers with four blocks each. To meet a target \(\theta\), at least \(\lceil\theta A_b(0)\rceil\) requests must fit. Table~\ref{tab:matrix} gives these counts as whole numbers. Where two targets give the same count, we will check it only once.
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Minimum admissible requests for each recovery target}\label{tab:matrix}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ccccc@{}}\toprule
 \(b\) (blocks) & \(A_b(0)\) & 25\% & 50\% & 100\%\\\midrule
@@ -138,18 +144,24 @@ Our main configuration has two decode workers with four blocks each. To meet a t
 \end{tabular*}
 \end{table}
 
-The table also shows why request size matters. With three free blocks on each worker, two three-block requests still fit, so capacity for that size is fully restored with only six of the eight blocks available. In the same layout, not a single four-block request fits. This is simple arithmetic and gives us a test case. The formal question is harder: does the protocol guarantee the target in every fair execution of the configuration we check?
+The table also shows why request size matters. As illustrated in Figure~\ref{fig:frag}, with three free blocks on each worker, two three-block requests still fit, so capacity for that size is fully restored with only six of the eight blocks available. In the same layout, not a single four-block request fits. This is simple arithmetic and gives us a test case. The formal question is harder: does the protocol guarantee the target in every fair execution of the configuration we check?
 
-\subsection{Testing minimal assumptions}
+\begin{figure}[htbp]
+\centering
+\input{src/chapters/fragmentation_fig}
+\caption{Effect of block quarantine and per-worker fragmentation on request admission capacity \(A_b(t)\)}
+\label{fig:frag}
+\end{figure}
+
+\smallhead{Testing minimal assumptions}
 We also want to know which guarantees are really needed. For each action we will switch three of them on and off: whether stop evidence arrives, whether software eventually releases blocks that are eligible, and whether a failed worker comes back. When a guarantee is switched off, the corresponding event may never happen. The safety requirements stay the same throughout. Because shared prefixes are excluded, eviction of shared pages is outside this model.
 
 A set of guarantees is sufficient if recovery eligibility can be reached, fair executions exist, and the safety, termination and capacity checks all pass. We will call a set minimal only if every smaller subset of it fails under the same bounds. If any of those checks does not finish, minimality remains an open question. Full page reclamation will be checked separately, and we will examine any fair cycle that prevents it.
 
-\clearpage
-\section{Verification Procedure and Experiments}
-\subsection{Model bounds}
+\subsection{Verification Procedure and Experiments}\label{sec:verif_exp}
+\smallhead{Model bounds}
 TLC explores every reachable state, so the model must stay small enough to finish. Table~\ref{tab:bounds} gives the exact limits of our main configuration. Timeouts are modelled as events without numeric clocks, and the size of the stuck request is chosen separately from the request size used to measure capacity. Two choices keep the number of states down. The allocator always takes the lowest-numbered free blocks, as in the simulator, because free blocks on one worker are interchangeable. Records of finished transfers are also cleared.
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Bounds of the principal TLC configuration}\label{tab:bounds}
 \begin{tabularx}{\linewidth}{@{}Xp{6.2cm}@{}}\toprule
 \textbf{Quantity} & \textbf{Bound}\\\midrule
@@ -164,48 +176,66 @@ Budget per check & 10 minutes and 8 GB of Java heap\\\bottomrule
 \end{table}
 From there we will raise one bound at a time and record the number of states, memory use and running time. A check that goes over its budget will be reported as inconclusive.
 
-\subsection{Pilot check of feasibility}
-To see whether these bounds are practical, we checked a reduced model of the destination blocks using TLC 2.19 on a 16-thread computer with 32 GB of memory. Every run in Table~\ref{tab:pilot} finished within 40 seconds and used at most 2.5 GB of Java heap. An earlier version, in which TLC could choose any free blocks, had not finished after 100 seconds. This is why we fixed the allocation order.
-\begin{table}[H]\centering
-\caption{Pilot results at the principal bounds}\label{tab:pilot}
-\begin{tabularx}{\linewidth}{@{}Xp{2.6cm}p{3.2cm}@{}}\toprule
-\textbf{Check} & \textbf{Distinct states} & \textbf{Result}\\\midrule
-Safe ownership: wait & 36,236 & Holds\\
-Safe ownership: reset with a barrier & 36,236 & Holds\\
-Safe ownership: restart with isolation & 25,756 & Holds\\
-Three unsafe controls in Table~\ref{tab:control} & Stopped early & Violated\\
-Two quarantining controls in Table~\ref{tab:control} & 36,236 & Safe\\
-Every admitted request ends, all three actions & 25,756 & Holds\\
-Full four-block capacity returns: reset, restart & 25,756 & Holds\\
-Half of four-block capacity returns: wait & 25,756 & Not guaranteed\\
-A quarter of one-block capacity returns: wait & 25,756 & Holds\\\bottomrule
-\end{tabularx}
-\end{table}
+\smallhead{Pilot check of feasibility}
+To see whether these bounds are practical, we checked a reduced model of the destination blocks using TLC 2.19 on a 16-thread computer with 32 GB of memory. Every run summarised in Figure~\ref{fig:pilot} finished within 40 seconds and used at most 2.5 GB of Java heap. An earlier version, in which TLC could choose any free blocks, had not finished after 100 seconds. This is why we fixed the allocation order.
+\begin{figure}[htbp]\centering
+\input{src/chapters/pilot_chart}
+\caption{Pilot TLC verification outcomes across recovery policies and failure controls at the principal bounds}\label{fig:pilot}
+\end{figure}
 These results should be read with care. The capacity checks require the target to hold permanently once it is reached, and they assume that a crashed worker returns with its old memory isolated. The reset result also assumes a trusted barrier. The pilot model is separate from \texttt{PdCore.tla} and shows only that checks of this size are practical. The adapted specification will have more state, so we will measure it again.
 
-\subsection{Progress assumptions}
-We assume weak fairness for local steps that stay enabled, such as handling a timeout or finalising a request. Whether transfers are delivered or isolated depends on the environment, and we will never assume that an uncertain page must become free. Symmetry reduction will be turned off for all temporal checks. Larger runs cannot be explored in full, so we will check selected parts of their traces against the model and report how much was covered. A finite trace cannot prove on its own that recovery eventually happens.
+\smallhead{Progress assumptions}
+Fairness assumptions are stated explicitly for each transition class. For transfers, \texttt{Land} and \texttt{Cqe} carry weak fairness while a connection is up, whereas \texttt{Unstall} has no fairness under E1 (so a stalled connection may remain stalled indefinitely) and weak fairness under E2. Worker return (\texttt{Return}) is controlled by an explicit toggle (\texttt{ReturnFair}), attaching weak fairness only when testing recovery with returning workers. Local cleanup and intervention handlers (\texttt{Timeout}, \texttt{Expire}, \texttt{Reset} and \texttt{Restart}) carry weak fairness when continuously enabled, but no fairness assumption ever forces an unconfirmed quarantined page to become free without stop evidence or a barrier. Retries are bounded by \texttt{MaxRetry}, with weak fairness on \texttt{Admit} and \texttt{Expire} so queued requests cannot starve. Finally, the \texttt{GoQuiet} transition carries no fairness; because an infinite run where \texttt{quiet} remains false would satisfy \(\mathit{quiet}\Rightarrow R_b\geq\theta\) vacuously, every temporal check is paired with reachability witnesses (\texttt{W\_Eligible}, \texttt{W\_Quar} and \texttt{W\_Hurt}). Symmetry reduction is disabled for all temporal checks, and larger runs are checked via trace validation on recorded executions.
 
-\subsection{Workloads and comparisons}
+\smallhead{Workloads and comparisons}
 Request arrivals will come from the Azure LLM Inference Trace 2024, with separate intervals for calibration and evaluation \cite{azure,dynamo}. Where the hardware and model profiles match, we will compare fault-free throughput, time to first token and time per output token with held-out measurements \cite{distserve,vidur}. Where they do not, we will vary the timings and report a range of results.
 
 Every policy will face the same arrivals, cancellation times, outages and worker interruptions, and we will record which of these events actually overlap a transfer. We will run two kinds of trial. Idle trials measure how long the system takes to reach the capacity threshold once recovery is eligible. Trials under sustained demand measure goodput under fixed latency targets and count recomputed tokens.
 
 The timing of an intervention also matters. In the simulation pilot we will try acting early and acting late after the first unresolved transfer. The trigger delays chosen there will be frozen before the main evaluation and compared with waiting.
-\section{Cost and Decision Analysis}
-\subsection{Matched experimental design}
-The main comparison takes place in E3, where the barriers needed by all three actions are available. We will vary three things: the request mix (mostly small, three-block or four-block requests), the fault duration (four values, including no fault) and the arrival rate (three levels). A simulation pilot with 10 schedules per condition, separate from the 30 main schedules, will set the numerical values and latency targets.
 
-Connection reset and worker restart will each have their own estimated downtime, which we will scale by \(0.5\), \(1\) and \(2\) to form three cost profiles. Waiting has no such charge. A smaller sensitivity study will vary the two costs independently to see whether their ratio drives the result. Interrupted requests normally recompute their KV cache, but this study will also include a lower recomputation cost, representing systems that restore the cache from a replica, backup or parity data \cite{dejavu,failsafe,ghostserve}.
+\subsection{Cost and Decision Analysis}
+\smallhead{Matched experimental design}
+To keep the experimental scope focused, the main comparison takes place in E3 on a simulated cluster of one prefill worker and four decode workers with 64 KV blocks each (256 blocks total, 16 tokens per block), using fixed TTFT and TPOT goodput targets calibrated from a 5-schedule pilot. We vary two request mixes (mixed and large-\(b\)), three fault durations (no fault, short and persistent), two arrival rates and two cost profiles (Low and High, covering 0.25--1.0\,s for connection reset and 20--40\,s for worker restart). Waiting has no downtime charge and is reused across cost profiles. Backup-assisted cache restoration sweeps and separate multi-axis sensitivity studies are left outside the core scope.
 
-With one fixed trigger for each intervention, the planned grid has
+With one fixed trigger for each intervention frozen from the 5-schedule pilot, the planned grid has
 \[
-3\text{ actions}\times3\text{ mixes}\times4\text{ durations}\times
-3\text{ loads}\times3\text{ costs}\times30\text{ schedules}=9{,}720
+3\text{ actions}\times2\text{ mixes}\times3\text{ durations}\times
+2\text{ loads}\times2\text{ costs}\times20\text{ schedules}=1{,}440
 \]
-action evaluations. Waiting runs are the same in every cost profile and can be reused. The pilot, sensitivity studies and formal checks are extra.
+action evaluations, plus 10 held-out schedules to check the finished decision rule.
 
-\subsection{Deriving the decision rule}
+\smallhead{Deriving the decision rule}
 For each action we will measure serving capacity, completed requests, goodput, tokens recomputed, recovery time and the fraction of healthy in-flight requests it interrupts. Runs that do not recover within the fixed time limit will be reported as censored, not left out. Differences between actions will be computed on matched schedules with 95\% bootstrap intervals.
 
 Safety comes first in the decision rule: an action without the required guarantees is not considered at all. Among the remaining actions, the rule prefers higher goodput and uses lower disruption to settle practical ties. The size of a tie will be set in the pilot, and the finished rule will be tested on held-out schedules. The rule may use only what an operator could know at the time, such as the stall time so far, current demand and estimated reset cost, and never the future length of the fault. We will report that the best action changes between conditions only if this is reproducible.
+
+\section{Instrumentation Tools}
+\subsection{Hardware Requirements}
+One computer can run the event loop and represent all workers. We will start with the configuration in Table~\ref{tab:hw} and record the processor, available memory and TLC memory limit for each experiment. The largest model we can check will depend on the number of reachable states.
+\begin{table}[htbp]
+\centering
+\caption{Proposed development and evaluation hardware}\label{tab:hw}
+\begin{tabularx}{\linewidth}{@{}p{3.35cm}X@{}}\toprule
+\textbf{Component} & \textbf{Reference specification and use}\\\midrule
+Processor & Intel Core i5-12400 or equivalent 64-bit processor for simulation and model checking.\\
+Main memory & 16 GB for the pilot. A 32 GB host may be used for expanded TLC configurations.\\
+Storage & 50 GB of free solid-state storage for traces, specifications, profiles and experiment records.\\
+GPU & Optional for independent timing measurements. The simulator and model checker run on the CPU.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Software Requirements}
+Table~\ref{tab:sw} lists the tools for each stage of the study. We will save their versions alongside the workload and configuration so that another team can repeat a run.
+\begin{table}[htbp]
+\centering
+\caption{Software components and responsibilities}\label{tab:sw}
+\begin{tabularx}{\linewidth}{@{}p{4.25cm}X@{}}\toprule
+\textbf{Software} & \textbf{Purpose}\\\midrule
+Ubuntu 24.04 LTS, Git & Development environment and revision tracking.\\
+Go & Event scheduler, worker models and replayable event logging.\\
+TLA+, TLC, Java & Protocol specification, model checking and trace conformance.\\
+Python, NumPy, pandas and SciPy & Reference checks, trace preparation and statistical analysis.\\
+HTML, CSS and JavaScript & Local timeline of block ownership and admission decisions.\\\bottomrule
+\end{tabularx}
+\end{table}

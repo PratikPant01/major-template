@@ -1,15 +1,35 @@
 \input{vars.tex}
-\hypersetup{hidelinks,colorlinks=false,allcolors=black,pdftitle={\cTitle},pdfauthor={Sitish Kumar Jayaswal, Pratik Pant, Srijal Basnet},pdfsubject={Major project draft proposal},pdfkeywords={TLA+, distributed inference, recovery}}
+\hypersetup{hidelinks,colorlinks=false,allcolors=black,pdftitle={\cTitle},pdfauthor={Pratik Pant, Sitish Kumar Jayaswal, Srijal Basnet},pdfsubject={Major project draft proposal},pdfkeywords={TLA+, distributed inference, recovery}}
 \urlstyle{same}
-\setkomafont{chapter}{\normalfont\bfseries\fontsize{16}{19}\selectfont\MakeUppercase}
-\setkomafont{section}{\normalfont\bfseries\fontsize{14}{17}\selectfont}
-\setkomafont{subsection}{\normalfont\bfseries\fontsize{13}{16}\selectfont}
-\setkomafont{pagenumber}{\normalfont\fontsize{11}{13}\selectfont}
-\setparsizes{0pt}{6pt}{0pt plus 1fil}
-\RedeclareSectionCommand[beforeskip=0pt,afterskip=9pt]{chapter}
-\RedeclareSectionCommand[beforeskip=7pt,afterskip=2pt]{section}
-\RedeclareSectionCommand[beforeskip=6pt,afterskip=1pt]{subsection}
-\captionsetup{font={footnotesize,bf,it},labelfont={bf,it},justification=centering}
+% Official Thapathali Campus DOECE 2020 Proposal Guideline font sizes & spacing:
+% Times (12pt), ALL headings 12pt Bold (H1 UPPERCASE), 1.5 line spacing.
+\setkomafont{chapter}{\normalfont\bfseries\fontsize{12}{18}\selectfont\MakeUppercase}
+\setkomafont{section}{\normalfont\bfseries\fontsize{12}{18}\selectfont}
+\setkomafont{subsection}{\normalfont\bfseries\fontsize{12}{18}\selectfont}
+\setkomafont{subsubsection}{\normalfont\bfseries\fontsize{12}{18}\selectfont}
+\setkomafont{pagenumber}{\normalfont\fontsize{12}{18}\selectfont}
+\setparsizes{0pt}{10pt}{0pt plus 1fil}
+\RedeclareSectionCommand[beforeskip=0pt,afterskip=12pt]{chapter}
+\RedeclareSectionCommand[beforeskip=6pt,afterskip=10pt]{section}
+\RedeclareSectionCommand[beforeskip=4pt,afterskip=8pt]{subsection}
+\RedeclareSectionCommand[beforeskip=2pt,afterskip=6pt]{subsubsection}
+\captionsetup{font={small,bf,it},labelfont={bf,it},labelsep=colon,justification=centering}
+\addto\captionsenglish{\renewcommand{\contentsname}{TABLE OF CONTENTS}}
+% Table of Contents: include chapters, sections, and subsections with clear indentation & vertical spacing
+\setcounter{tocdepth}{2}
+\makeatletter
+\renewcommand*{\@dotsep}{1.5}
+\makeatother
+\renewcommand*{\addchaptertocentry}[2]{%
+  \if\relax\detokenize{#1}\relax\addtocentrydefault{chapter}{#1}{#2}\else\addtocentrydefault{chapter}{#1.}{#2}\fi%
+}
+\RedeclareSectionCommand[tocbeforeskip=7pt,tocindent=0pt,tocnumwidth=2.1em]{chapter}
+\RedeclareSectionCommand[tocbeforeskip=3pt,tocindent=1.4em,tocnumwidth=2.6em]{section}
+\RedeclareSectionCommand[tocbeforeskip=2pt,tocindent=3.6em,tocnumwidth=3.3em]{subsection}
+\AfterTOCHead{\setstretch{1.22}}
+\AfterStartingTOC{\setstretch{1.22}}
 \onehalfspacing
 \raggedbottom
-\newcommand{\smallhead}[1]{\textbf{#1}\par}
+\makeatletter
+\newcommand{\smallhead}[1]{\par\addvspace{4pt}\noindent{\normalfont\bfseries\fontsize{12}{18}\selectfont #1}\par\nobreak\@afterheading}
+\makeatother

@@ -1,0 +1,88 @@
+\begin{tikzpicture}[x=1.08cm,y=0.66cm,>=stealth]
+  % Subtle semester background bands
+  \fill[black!3] (0,0.4) rectangle (4,8.9);
+  \fill[black!7] (4,0.4) rectangle (8,8.9);
+
+  % Semester header bar
+  \draw[black!40,thin] (0,8.9) -- (8,8.9);
+  \draw[black!40,thin] (0,9.75) -- (8,9.75);
+  \node[font=\footnotesize\bfseries] at (2,9.32) {Semester 1 (Months 1--4)};
+  \node[font=\footnotesize\bfseries] at (6,9.32) {Semester 2 (Months 5--8)};
+
+  % Vertical month grid lines & labels
+  \foreach \m in {0,1,...,8} {
+    \draw[black!20,thin] (\m,0.4) -- (\m,8.9);
+  }
+  \draw[black!55,semithick,dashed] (4,0.4) -- (4,9.75);
+  \foreach \m/\lbl in {0.5/M1,1.5/M2,2.5/M3,3.5/M4,4.5/M5,5.5/M6,6.5/M7,7.5/M8} {
+    \node[font=\scriptsize\bfseries,black!75] at (\m,8.55) {\lbl};
+  }
+  \draw[black!40,thin] (0,8.25) -- (8,8.25);
+
+  % Colors (print-friendly restrained palette)
+  \definecolor{cAll}{HTML}{334155}
+  \definecolor{cSitish}{HTML}{1E3A8A}
+  \definecolor{cSrijal}{HTML}{0F766E}
+  \definecolor{cPratik}{HTML}{B45309}
+
+  % Horizontal row separators
+  \foreach \y in {1,2,...,7} {
+    \draw[black!10,thin] (-5.3,\y+0.42) -- (8,\y+0.42);
+  }
+
+  % Task rows: y=8 down to y=1
+  % Row 1 (y=7.7)
+  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,7.7) {1.\ VeriServe baseline \& trace schema};
+  \fill[cAll,rounded corners=1.5pt] (0.05,7.45) rectangle (1.15,7.95);
+
+  % Row 2 (y=6.8)
+  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,6.8) {2.\ Adapt \texttt{PdCore.tla} \& fairness rules};
+  \fill[cSitish,rounded corners=1.5pt] (0.55,6.55) rectangle (2.65,7.05);
+
+  % Row 3 (y=5.9)
+  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,5.9) {3.\ TLC checks, controls \& witnesses};
+  \fill[cSitish,rounded corners=1.5pt] (2.05,5.65) rectangle (4.00,6.15);
+
+  % Row 4 (y=5.0)
+  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,5.0) {4.\ Go simulator \& recovery actions};
+  \fill[cSrijal,rounded corners=1.5pt] (1.15,4.75) rectangle (3.65,5.25);
+
+  % Row 5 (y=4.1)
+  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,4.1) {5.\ vLLM \#59971 \& trace validation};
+  \fill[cPratik,rounded corners=1.5pt] (2.65,3.85) rectangle (4.45,4.35);
+
+  % Row 6 (y=3.2)
+  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,3.2) {6.\ Pilot \& 1,440-run matched grid};
+  \fill[cPratik,rounded corners=1.5pt] (4.35,2.95) rectangle (6.55,3.45);
+
+  % Row 7 (y=2.3)
+  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,2.3) {7.\ Decision rule \& held-out check};
+  \fill[cAll,rounded corners=1.5pt] (6.05,2.05) rectangle (7.45,2.55);
+
+  % Row 8 (y=1.4)
+  \node[anchor=east,font=\scriptsize,align=right] at (-0.18,1.4) {8.\ Replay viewer \& final report};
+  \fill[cAll,rounded corners=1.5pt] (6.75,1.15) rectangle (7.95,1.65);
+
+  % Milestone diamonds (pure TikZ polygons, cleanly spaced labels)
+  \filldraw[draw=black,fill=white,line width=0.9pt] (4.0,0.92) -- (4.14,0.75) -- (4.0,0.58) -- (3.86,0.75) -- cycle;
+  \node[anchor=east,font=\scriptsize\bfseries] at (3.78,0.75) {Mid-Term Demo};
+
+  \filldraw[draw=black,fill=black,line width=0.9pt] (7.86,0.92) -- (8.00,0.75) -- (7.86,0.58) -- (7.72,0.75) -- cycle;
+  \node[anchor=east,font=\scriptsize\bfseries] at (7.64,0.75) {Final Defense};
+
+  % Outer border for chart area
+  \draw[black!50,thin] (0,0.4) rectangle (8,8.9);
+
+  % Compact legend beneath chart (in roll-number order)
+  \fill[cPratik,rounded corners=1pt] (-4.90,-0.25) rectangle (-4.55,0.02);
+  \node[anchor=west,font=\scriptsize] at (-4.48,-0.12) {Pratik (Validation/Exp.)};
+
+  \fill[cSitish,rounded corners=1pt] (-0.85,-0.25) rectangle (-0.50,0.02);
+  \node[anchor=west,font=\scriptsize] at (-0.43,-0.12) {Sitish (TLA+/TLC)};
+
+  \fill[cSrijal,rounded corners=1pt] (2.55,-0.25) rectangle (2.90,0.02);
+  \node[anchor=west,font=\scriptsize] at (2.97,-0.12) {Srijal (Go Sim.)};
+
+  \fill[cAll,rounded corners=1pt] (5.55,-0.25) rectangle (5.90,0.02);
+  \node[anchor=west,font=\scriptsize] at (5.97,-0.12) {Joint / All};
+\end{tikzpicture}

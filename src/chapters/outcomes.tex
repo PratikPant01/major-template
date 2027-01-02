@@ -1,11 +1,11 @@
-\chapter{Expected Outcomes}
+\chapter{EXPECTED OUTCOME}
 \section{Research Outputs}
 The main result will be a decision rule for recovery. For each operating condition, it will state which actions are eligible, what evidence is needed before memory can be reused, and what each choice costs. Alongside it, we will publish a table of the bounded safety, termination and capacity results, including the checks that remained inconclusive. If one action turns out to be best across the whole tested range, we will report that as well.
 
 \section{Demonstration}
 Table~\ref{tab:demo} shows what the viewer should display for two workers with four blocks each, when every request needs four blocks on one worker. The numbers are worked out by hand. The model still has to establish which of these states can actually be reached.
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Illustrative admission probe for four-block requests}\label{tab:demo}
 \begin{tabularx}{\linewidth}{@{}Xccc@{}}\toprule
 \textbf{State} & \textbf{A free} & \textbf{B free} & \(\boldsymbol{A_4}\)\\\midrule
@@ -17,22 +17,10 @@ Safe release of one block on A & 4 & 3 & 1\\\bottomrule
 \end{table}
 During the demonstration, we will pause after the third row and try to admit a new request. Six blocks are still free and two three-block requests could start, but a single four-block request cannot. The replay will then show what evidence allows the system to move to the fourth row. Losing capacity for a while does not mean that it will never return. To claim that, we would need a fair execution that stays below the target after recovery becomes eligible.
 
-\clearpage
-\section{Deliverables, Work Division and Schedule}
+\section{Deliverables}
 At the end of the project we will deliver:
 \begin{itemize}
 \item the adapted TLA+ specification with its TLC configurations and recorded results, including counterexamples;
 \item the Go simulator with the three recovery actions, matched fault schedules, trace-mapping script and analysis scripts; and
 \item a replay viewer that shows block ownership, quarantine and the next admission decision.
 \end{itemize}
-Each member will lead one part of the work, as shown in Table~\ref{tab:work}, and review the other two.
-\begin{table}[H]\centering
-\caption{Division of work}\label{tab:work}
-\begin{tabularx}{\linewidth}{@{}p{2.4cm}X@{}}\toprule
-\textbf{Lead} & \textbf{Responsibility}\\\midrule
-Sitish & TLA+ specification, TLC checks and failure controls in the model.\\
-Srijal & Go simulator, recovery actions and trace recording.\\
-Pratik & vLLM reproduction, trace validation, experiments and replay viewer.\\\bottomrule
-\end{tabularx}
-\end{table}
-The three parts will start in parallel in the first month. By the end of the first semester we plan to have one reference case working, a bounded verification result and a first cost comparison. The second semester is for evaluation on held-out schedules and release of the replay tools. We will consider an adaptive controller only if the best action changes across conditions. Rerouting requests is left as a separate extension.

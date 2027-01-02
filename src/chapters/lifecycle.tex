@@ -1,0 +1,36 @@
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  state/.style={draw=black, semithick, rounded corners=3pt, minimum height=1.22cm, text width=2.05cm, align=center, font=\small, inner sep=3pt, fill=white},
+  qstate/.style={state, fill=black!7},
+  arr/.style={->, >=stealth, semithick},
+  badarr/.style={->, >=stealth, semithick, dashed},
+  lbl/.style={font=\scriptsize, align=center, inner sep=2pt, fill=white}
+]
+% Main lifecycle states (uniform height, generous gaps)
+\node[state]  (free)  at (-5.25, 0) {\texttt{free}\\[1pt]{\scriptsize Safe to reuse}};
+\node[state]  (priv)  at (-1.75, 0) {\texttt{priv}\\[1pt]{\scriptsize Active transfer}};
+\node[state]  (drain) at ( 1.75, 0) {\texttt{drain}\\[1pt]{\scriptsize Draining read}};
+\node[qstate] (quar)  at ( 5.25, 0) {\texttt{quar}\\[1pt]{\scriptsize Isolated (\texttt{fly}?)}};
+
+% Forward transitions
+\draw[arr] (free.east)  -- node[above, font=\scriptsize, align=center, yshift=2pt] {Admit} (priv.west);
+\draw[arr] (priv.east)  -- node[above, font=\scriptsize, align=center, yshift=2pt] {Abort /\\Timeout} (drain.west);
+\draw[arr] (drain.east) -- node[above, font=\scriptsize, align=center, yshift=2pt] {No stop\\evidence} (quar.west);
+
+% Top return paths (normal and draining completion, zero crossings)
+\draw[arr, rounded corners=3pt]
+  (priv.north) -- (-1.75, 1.25) -- node[lbl, pos=0.48] {Normal completion (\texttt{Cqe})} ([xshift=10pt]free.north |- 0,1.25) -- ([xshift=10pt]free.north);
+
+\draw[arr, rounded corners=3pt]
+  (drain.north) -- (1.75, 1.95) -- node[lbl, pos=0.48] {Observed completion (\texttt{Cqe} / \texttt{HwStop}) while draining} ([xshift=-14pt]free.north |- 0,1.95) -- ([xshift=-14pt]free.north);
+
+% Bottom return paths from quarantine (anchored flush on box edges)
+\draw[arr, rounded corners=3pt]
+  ([xshift=-14pt]quar.south) -- ([xshift=-14pt]quar.south |- 0,-1.30) -- node[lbl] {\textbf{E1 / E2 / E3 (Wait):} Late completion or stop evidence (\texttt{Cqe} / \texttt{HwStop})} ([xshift=14pt]free.south |- 0,-1.30) -- ([xshift=14pt]free.south);
+
+\draw[arr, rounded corners=3pt]
+  (quar.south) -- (quar.south |- 0,-2.10) -- node[lbl] {\textbf{E3 only (Reset / Restart):} Trusted QP-flush or PD/MR isolation barrier} (free.south |- 0,-2.10) -- (free.south);
+
+\draw[badarr, rounded corners=3pt]
+  ([xshift=14pt]quar.south) -- ([xshift=14pt]quar.south |- 0,-2.90) -- node[lbl] {\textit{\textbf{Forbidden in E1:} Timeout or unbarriered reset/restart (violates \texttt{SafeOwnership})}} ([xshift=-14pt]free.south |- 0,-2.90) -- ([xshift=-14pt]free.south);
+\end{tikzpicture}

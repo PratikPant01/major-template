@@ -1,4 +1,4 @@
-\chapter{Literature Review}
+\chapter{LITERATURE REVIEW}
 \section{Related Works}
 Two earlier systems shape how we measure performance. DistServe evaluates disaggregated inference by its goodput, the number of requests per unit time that meet their latency targets \cite{distserve}. Vidur estimates serving performance from measured profiles of model operations, without running every configuration on real hardware \cite{vidur}. We will use similar timing profiles to estimate service costs and to measure goodput during interruptions. Realistic timing, however, says nothing about whether a block was returned safely, so safety has to be checked separately.
 
@@ -11,13 +11,12 @@ vLLM shows the practical side of the same problem. A prefill worker may hold sou
 
 Llumnix deals with another cause of lost capacity. It reduces memory fragmentation across LLM instances by migrating running requests \cite{llumnix}. We look at capacity that is lost because the memory cannot yet be reclaimed safely.
 
-\clearpage
 \section{Fault-Tolerant Serving and Recovery of Lost KV Cache}
 When a worker fails, the KV cache in its GPU memory is lost, and rebuilding it by repeating prefill is slow. Several systems reduce this cost. Table~\ref{tab:fault} compares them with our study.
 
 D\'ej\`aVu streams each worker's KV cache to a peer, so that generation can resume from the latest replicated step. In its test, one failure raised the latency of the affected microbatches by a factor of 1.24, compared with 1.91 without replication \cite{dejavu}. FailSafe keeps a tensor-parallel group running after GPU failures by rebalancing work across the remaining GPUs and backing up KV cache to host memory. Restoring that backup was 41.5 times faster than recomputing the cache \cite{failsafe}. GhostServe avoids storing a full copy. It keeps erasure-coded parity in host memory and reports recovery latency up to 2.1 times lower than existing methods \cite{ghostserve}. LUMEN takes a wider view, coordinating where checkpoints are placed, how interrupted requests are redistributed and how capacity returns while a model reloads \cite{lumen}.
 
-\begin{table}[H]\centering
+\begin{table}[htbp]\centering
 \caption{Fault-tolerant LLM serving systems compared with this study}\label{tab:fault}
 \begin{tabularx}{\linewidth}{@{}p{2.3cm}p{3.9cm}X@{}}\toprule
 \textbf{Work} & \textbf{Failure studied} & \textbf{Recovery method}\\\midrule
@@ -29,9 +28,8 @@ This study & Stalled transfer to a decode worker & Safe reuse of the destination
 \end{tabularx}
 \end{table}
 
-All four systems bring back cache contents that were lost. Our problem is almost the reverse: the memory is still there, but it cannot be reused yet because an old write may still reach it. Having a backup does not show that such a write has stopped. The two lines of work fit together, since a backup can make a reset or restart cheaper while our study addresses when the affected blocks may be used again. For this reason, our cost analysis also includes a case with cheaper cache restoration.
+All four systems bring back cache contents that were lost. Our problem is almost the reverse: the memory is still there, but it cannot be reused yet because an old write may still reach it. Having a backup does not show that such a write has stopped. The two lines of work fit together, since a backup could make a reset or restart cheaper while our study addresses when the affected blocks may be used again; to keep the scope focused, we leave backup-assisted restoration sweeps as future work.
 
-\clearpage
 \section{Page Reclamation and Partial Service Recovery}
 \subsection{What the reference model already specifies}
 VeriServe has already done part of the groundwork on recovery. The recovery section of \texttt{PdCore.tla} defines the eventual release of quarantined pages and the eventual return of the whole physical pool. It also considers surviving workers, and it keeps stop evidence, software release, owner recovery and fair eviction apart \cite{veriserve}. These temporal specifications go further than the published safety theorem. Even so, writing down a property, checking it on a finite instance and proving it for every model size are three different achievements, and we will be clear about which one we claim.

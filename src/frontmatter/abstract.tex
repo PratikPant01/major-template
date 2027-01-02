@@ -1,4 +1,4 @@
-\chapter*{Abstract}
+\addchap{ABSTRACT}
 A production report from the vLLM project describes a decode worker that slowly lost the ability to accept large requests. One stalled connection kept tying up blocks of its key--value (KV) cache, and none of the obvious fixes is free of risk. If the blocks are released after a timeout, a late transfer may overwrite the data of a new request. If the worker is restarted, healthy requests are interrupted. This project asks how a system can safely reclaim such memory with the least disruption to service.
 
 We will study three actions: waiting with the blocks quarantined, resetting the affected connection, and restarting the worker. Using bounded TLA+ models, we will specify and verify what must be guaranteed about a stalled transfer before its memory can be reused. We will also check whether the service can regain a target share of its capacity for a given request size while some blocks are still unavailable.

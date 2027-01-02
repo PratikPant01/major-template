@@ -1,0 +1,12 @@
+\chapter{FEASIBILITY ANALYSIS}
+\section{Technical Feasibility}
+The proposed work is technically feasible within our hardware constraints. As demonstrated by the pilot check in Section~\ref{sec:verif_exp}, bounded TLC model checking of the core reclamation protocol completes in under 40 seconds using at most 2.5~GB of Java heap on a standard multi-core CPU machine. Both the deterministic Go simulator and the vLLM CPU scheduler reproduction with a fake NIXL transport run without physical RDMA network cards, avoiding hardware procurement bottlenecks.
+
+\section{Operational Feasibility}
+From an operational standpoint, every experimental run produces deterministic, self-contained JSON Lines traces that can be checked automatically against the TLA+ model and inspected in a local browser-based replay viewer. This eliminates external service dependencies during demonstrations and allows supervisors or other teams to reproduce any counterexample or metric directly on a laptop.
+
+\section{Economic Feasibility}
+Economically, the project incurs minimal direct cost because every required software component is open source and all primary experiments execute locally. Even with a modest contingency allowance for optional cloud compute and report printing, the estimated total budget of NPR~9,000 remains practical for an undergraduate project team.
+
+\section{Schedule Feasibility}
+Finally, the schedule is feasible across two semesters because the three tracks (TLA+ specification and model checking, Go simulator implementation, and vLLM trace validation with replay tooling) run in parallel from the first month, as illustrated in Figure~\ref{fig:gantt}. Keeping the experimental design focused on the 1,440-run matched grid with bounded TLC checks ensures that verification, evaluation, and final documentation can be completed reliably before the final defense.
